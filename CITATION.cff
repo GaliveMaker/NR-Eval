@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "使用本题库或评测工具时，请引用 NR-Eval 及配套论文。"
+title: "NR-Eval: 面向自然资源领域的大语言模型认知、应用与操作方案生成能力评测"
+type: dataset
+authors:
+  - family-names: "梁"
+    given-names: "凤攀"
+version: 1.0.0
+date-released: 2026-12-29

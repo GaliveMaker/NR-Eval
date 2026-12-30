@@ -1,0 +1,2344 @@
+[
+  {
+    "id": "TL-0165",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某化探项目需用ArcMap 10.8将化探异常面（字段ANOMID异常编号、STREN异常强度）与岩性面（字段LITH岩性代码）求交，输出异常编号×岩性面积及占该异常总面积的百分比；跨分割异常的强度均值须按面积加权、以有效面积作分母，不按碎片数平均。成果仅作异常查证资料，不给资源量结论。需确认投影单位、面积字段与有效面积口径。",
+    "answer": "1. 核对异常面与岩性面投影一致且单位为米，检查ANOMID、LITH非空，确认面积字段口径。\n2. 用Intersect将异常面与岩性面求交，输出保留ANOMID、STREN、LITH及几何，记录输入与输出要素数。\n3. 在求交结果中新建AREA_M字段，用Calculate Geometry按投影面积计算每块面积并保留两位小数。\n4. 用Summary Statistics以ANOMID、LITH为案例字段汇总AREA_M求和，输出异常×岩性面积表。\n5. 用Tabulate Intersection以异常面为分区、求交结果为类，核对各异常总面积与面积表合计是否一致。\n6. 对求交结果用Calculate Field计算加权强度=STREN×AREA_M，为后续加权均值准备。\n7. 用Summary Statistics以ANOMID为案例汇总AREA_M与加权强度求和，计算面积加权均值=加权强度合计/有效面积合计。\n8. 在面积表中按ANOMID关联异常总面积，计算占比=面积/该异常总面积，检查占比合计接近1。\n9. 用Extract by expression筛出占比极小或面积为空的分割块，单列为待核查清单，不直接删除。\n10. 将面积表与加权均值表用Join Field回连异常面属性，保留ANOMID为键，核对记录数。\n11. 抽查若干异常在布局中叠加岩性面与分割结果，核对面积与占比数值合理后导出。\n12. 将求交结果、面积表、加权均值表保存至文件地理数据库，注明仅作异常查证资料不作资源量结论。",
+    "explanation": "核对异常面与岩性面投影一致且单位为米，检查ANOMID、LITH非空，确认面积字段口径。\n将面积表与加权均值表用Join Field回连异常面属性，保留ANOMID为键，核对记录数。\n抽查若干异常在布局中叠加岩性面与分割结果，核对面积与占比数值合理后导出。",
+    "sources": [
+      {
+        "title": "Intersect (Analysis)—ArcMap | Documentation",
+        "section": "官方页面正文检索“Computes a geometric intersection of the input features. Features or p”所在段",
+        "url": "https://desktop.arcgis.com/en/arcmap/10.8/tools/analysis-toolbox/intersect.htm"
+      },
+      {
+        "title": "Tabulate Intersection (Analysis)—ArcMap | Documentation",
+        "section": "官方页面正文检索“This tool calculates how much of the zone is intersected by each class”所在段",
+        "url": "https://desktop.arcgis.com/en/arcmap/10.8/tools/analysis-toolbox/tabulate-intersection.htm"
+      },
+      {
+        "title": "Tabulate Intersection (Analysis)—ArcMap | Documentation",
+        "section": "官方页面正文检索“Numeric attributes from the Input Class Features can be summed by zone”所在段",
+        "url": "https://desktop.arcgis.com/en/arcmap/10.8/tools/analysis-toolbox/tabulate-intersection.htm"
+      },
+      {
+        "title": "Summary Statistics (Analysis)—ArcMap | Documentation",
+        "section": "官方页面正文检索“If a Case field is specified, statistics will be calculated separately”所在段",
+        "url": "https://desktop.arcgis.com/en/arcmap/10.8/tools/analysis-toolbox/summary-statistics.htm"
+      }
+    ],
+    "knowledge_point": "某化探项目需用ArcMap 10.8将化探异常面（字段ANOMID异常编号、STREN异常强度）与岩性面（字段LITH岩性代码）求交，输出异常编号×岩性面积及占该异常总面积的百分比；跨分割异常的强度均值须按面积加权、以有效面积作分母，不按碎"
+  },
+  {
+    "id": "NTT-2-1-0001",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某县开展滑坡地质灾害隐患点排查，需用ArcGIS Pro 3.4为隐患点面要素类补充几何属性。输入为同一投影坐标系（单位米）的隐患点面要素类（字段：HAZ_ID 隐患点编号、SLOPE_CLASS 坡度分级、AREA_M2 原登记面积，单位平方米），其中部分隐患点面含内环（如中间稳定区）。题设已具备ArcGIS Pro 3.4所需许可。要求：对全部隐患点面执行Calculate Geometry Attributes，新增字段 PLAN_AREA（平面面积，Square Meters）、GEO_AREA（测地面积，Square Meters）、HOLE_N（内环数量）、PERIM_M（周长，Meters）和CENTROID_X、CENTROID_Y（质心坐标，输入坐标系单位）；输出为更新后的隐患点面要素类，并检核：PLAN_AREA与几何平面面积口径一致，GEO_AREA与PLAN_AREA差异逐要素列出，HOLE_N与内环数一致，质心坐标落在或邻近对应面范围。请说明输入确认、字段设置、工具执行、结果检核和交付步骤。",
+    "answer": "1. 输入确认：打开隐患点面要素类，确认坐标系为投影坐标系且单位为米，确认HAZ_ID唯一、几何有效；记录现有字段，避免覆盖AREA_M2；如存在选择集，先清除选择，因工具仅对选中要素计算。2. 字段设置：在Calculate Geometry Attributes的Geometry Attributes参数中，为PLAN_AREA指定Area、GEO_AREA指定Area (geodesic)、HOLE_N指定Number of holes、PERIM_M指定Perimeter length、CENTROID_X/Y指定Centroid x/y-coordinate；新字段类型由工具按属性类型确定，面积、周长、坐标写入双精度字段。3. 单位与坐标系：Length Unit选Meters，Area Unit选Square Meters；Coordinate System留空以使用输入要素坐标系，Coordinate Format保持Same as input。4. 执行工具：运行Calculate Geometry Attributes，输出为更新后的输入要素类；工具会修改输入数据，执行前备份原要素类。5. 结果检核：抽查若干含内环与不含内环的隐患点，核对HOLE_N与内环数；比较PLAN_AREA与AREA_M2口径差异；逐要素列出GEO_AREA与PLAN_AREA差异较大的记录并复核几何；检查CENTROID_X/Y是否位于或邻近对应面范围。6. 交付：提交更新后的隐患点面要素类、字段说明和检核清单，派生结果不回写原登记面积字段。",
+    "explanation": "输入确认：打开隐患点面要素类，确认坐标系为投影坐标系且单位为米，确认HAZ_ID唯一、几何有效；记录现有字段，避免覆盖AREA_M2；如存在选择集，先清除选择，因工具仅对选中要素计算。\n结果检核：抽查若干含内环与不含内环的隐患点，核对HOLE_N与内环数；比较PLAN_AREA与AREA_M2口径差异；逐要素列出GEO_AREA与PLAN_AREA差异较大的记录并复核几何；检查CENTROID_X/Y是否位于或邻近对应面范围。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Calculate Geometry Attributes",
+        "section": "官方页面正文检索“Area (geodesic)—An attribute will be added to store the shape-preservi”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/calculate-geometry-attributes.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Calculate Geometry Attributes",
+        "section": "官方页面正文检索“Number of holes—An attribute will be added to store the number of inte”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/calculate-geometry-attributes.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Calculate Geometry Attributes",
+        "section": "官方页面正文检索“If the input features have a selection, only the selected features wil”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/calculate-geometry-attributes.htm"
+      }
+    ],
+    "knowledge_point": "Calculate Geometry Attributes计算面要素平面面积、测地面积、内环数与质心坐标的参数设置及结果检核"
+  },
+  {
+    "id": "NTT-2-1-0002",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某矿区开展钻孔岩性统计，需用ArcGIS Pro 3.4 Summarize Within按勘查区块汇总钻孔。输入为同一投影坐标系（单位米）的勘查区块面要素类（字段：BLOCK_ID 区块编号、BLOCK_NAME 区块名称，区块面互斥不重叠）和钻孔孔口点要素类（字段：HOLE_ID 钻孔编号、LITHO 岩性代码、DEPTH_M 孔深，单位米）。题设已具备ArcGIS Pro 3.4所需许可。要求：以勘查区块为Input Polygons、钻孔孔口点为Input Summary Features执行Summarize Within，勾选Keep all input polygons，勾选Add shape summary attributes，按LITHO分组并输出分组表，统计各区块内钻孔数量、孔深合计与平均孔深，并输出分组表；输出为区块汇总要素类和分组表，并检核：各区块钻孔数合计等于落入区块的孔口点总数，孔深合计与孔口点属性合计一致，空值不参与统计。请说明输入确认、工具参数、结果检核和交付步骤。",
+    "answer": "1. 输入确认：打开勘查区块面与钻孔孔口点，确认二者坐标系一致且单位为米，BLOCK_ID、HOLE_ID唯一，几何有效；检查DEPTH_M为数值字段、LITHO为分组字段，记录空值数量。2. 工具设置：在Summarize Within中，Input Polygons选勘查区块面，Input Summary Features选钻孔孔口点，Output Feature Class指定区块汇总要素类；Keep all input polygons勾选；Add shape summary attributes勾选，因汇总要素为点，Shape Unit无需设置；Summary Fields添加DEPTH_M的Sum与Mean；Group Field选LITHO，并指定Output Grouped Table。3. 执行工具：运行Summarize Within，输出区块汇总要素类与按LITHO分组的汇总表；分组表含Join_ID、分组字段、形状汇总字段和各统计字段。4. 结果检核：核对各区块钻孔数合计与落入区块的孔口点总数一致；核对DEPTH_M合计与孔口点属性合计一致；抽查空值记录，确认空值未计入Sum与Mean；检查无钻孔区块是否因Keep all input polygons保留在输出中。5. 交付：提交区块汇总要素类、分组表、参数记录和检核清单。",
+    "explanation": "输入确认：打开勘查区块面与钻孔孔口点，确认二者坐标系一致且单位为米，BLOCK_ID、HOLE_ID唯一，几何有效；检查DEPTH_M为数值字段、LITHO为分组字段，记录空值数量。\n结果检核：核对各区块钻孔数合计与落入区块的孔口点总数一致；核对DEPTH_M合计与孔口点属性合计一致；抽查空值记录，确认空值未计入Sum与Mean；检查无钻孔区块是否因Keep all input polygons保留在输出中。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Summarize Within",
+        "section": "官方页面正文检索“Overlays a polygon layer with another layer to summarize the number of”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/summarize-within.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Summarize Within",
+        "section": "官方页面正文检索“Null values are excluded from all statistical calculations. For exampl”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/summarize-within.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Summarize Within",
+        "section": "官方页面正文检索“When a group field is provided, the Output Grouped Table parameter val”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/summarize-within.htm"
+      }
+    ],
+    "knowledge_point": "Summarize Within按勘查区块汇总钻孔点、分组统计孔深及空值处理与结果检核"
+  },
+  {
+    "id": "NTT-2-1-0003",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某矿产地开展断层与钻孔空间关系核查，需用ArcGIS Pro 3.4 Spatial Join将钻孔孔口点与断层线关联。输入为同一投影坐标系（单位米）的钻孔孔口点要素类（字段：HOLE_ID 钻孔编号、DEPTH_M 孔深，单位米）和断层线要素类（字段：FAULT_ID 断层编号、FAULT_NAME 断层名称、FAULT_TYPE 断层类型）。题设已具备ArcGIS Pro 3.4所需许可。要求：以钻孔孔口点为Target Features、断层线为Join Features执行Spatial Join，Match Option选Within a distance，Search Radius设为题设项目容差500米，Join Operation选Join one to many，勾选Keep All Target Features，输出钻孔-断层关联表；并检核：无匹配钻孔的JOIN_FID为-1，同一钻孔匹配多条断层时输出多行，Join_Count反映匹配断层数。请说明输入确认、工具参数、结果检核和交付步骤。",
+    "answer": "1. 输入确认：打开钻孔孔口点与断层线，确认二者坐标系一致且单位为米，HOLE_ID、FAULT_ID唯一，几何有效；记录钻孔总数与断层总数。2. 工具设置：在Spatial Join中，Target Features选钻孔孔口点，Join Features选断层线，Output Feature Class指定关联表；Join Operation选Join one to many；Keep All Target Features勾选；Match Option选Within a distance，Search Radius填500 Meters；Field Map保留HOLE_ID、DEPTH_M、FAULT_ID、FAULT_NAME、FAULT_TYPE等必要字段。3. 执行工具：运行Spatial Join，输出为钻孔-断层关联要素类；Join one to many时同一钻孔匹配多条断层会产生多行，JOIN_FID标识匹配的断层，TARGET_FID标识目标钻孔，Join_Count为匹配断层数。4. 结果检核：筛选JOIN_FID=-1的记录，确认无匹配钻孔保留在输出中；按HOLE_ID统计行数，确认匹配多条断层的钻孔有多行；核对Join_Count与匹配断层数一致；抽查500米容差边界附近的钻孔。5. 交付：提交关联要素类、参数记录和检核清单。",
+    "explanation": "结果检核：筛选JOIN_FID=-1的记录，确认无匹配钻孔保留在输出中；按HOLE_ID统计行数，确认匹配多条断层的钻孔有多行；核对Join_Count与匹配断层数一致；抽查500米容差边界附近的钻孔。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Spatial Join",
+        "section": "官方页面正文检索“When the Join Operation parameter is set to Join one to many, there ca”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/spatial-join.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Spatial Join",
+        "section": "官方页面正文检索“A value of -1 for the JOIN_FID field means no feature meets the specif”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/spatial-join.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Spatial Join",
+        "section": "官方页面正文检索“The Join_Count field indicates the number of join features that match ”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/spatial-join.htm"
+      }
+    ],
+    "knowledge_point": "Spatial Join以钻孔点为目标、断层线为连接要素，使用Within a distance与Join one to many的参数设置及结果检核"
+  },
+  {
+    "id": "NTT-2-1-0004",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某县开展地质灾害隐患点排查，需用ArcGIS Pro 3.4 Select Layer By Location筛选位于已知滑坡体范围内的居民点。输入为同一投影坐标系（单位米）的居民点面要素类（字段：SETTLE_ID 居民点编号、NAME 名称）和滑坡体面要素类（字段：SLIDE_ID 滑坡编号、SLIDE_NAME 名称）。题设已具备ArcGIS Pro 3.4所需许可。要求：以居民点面为Input Features、滑坡体面为Selecting Features执行Select Layer By Location，Relationship选Within，Selection Type选New selection，输出选中居民点图层；并检核：选中居民点数与滑坡体范围内居民点数一致，边界跨滑坡体的居民点按Within规则判定，无选中时结果为0条而非报错。请说明输入确认、工具参数、结果检核和交付步骤。",
+    "answer": "1. 输入确认：打开居民点面与滑坡体面，确认二者坐标系一致且单位为米，SETTLE_ID、SLIDE_ID唯一，几何有效；记录居民点总数与滑坡体总数。2. 工具设置：在Select Layer By Location中，Input Features选居民点面，Selecting Features选滑坡体面，Relationship选Within，Selection Type选New selection，Invert Spatial Relationship不勾选；Search Distance不设置。3. 执行工具：运行Select Layer By Location，工具在Input Features坐标系中评估空间关系，返回带选择的居民点图层；选中记录数可在工具结果或Get Count中查看。4. 结果检核：核对选中居民点数与人工判定的滑坡体范围内居民点数一致；抽查跨滑坡体边界的居民点，确认按Within规则仅完全位于滑坡体内的居民点被选中；若没有居民点满足条件，确认选择集为0条而非报错。5. 交付：提交选中居民点图层、参数记录和检核清单。",
+    "explanation": "结果检核：核对选中居民点数与人工判定的滑坡体范围内居民点数一致；抽查跨滑坡体边界的居民点，确认按Within规则仅完全位于滑坡体内的居民点被选中；若没有居民点满足条件，确认选择集为0条而非报错。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Select Layer By Location",
+        "section": "官方页面正文检索“Selects features based on a spatial relationship to features in anothe”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/select-layer-by-location.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Select Layer By Location",
+        "section": "官方页面正文检索“This tool evaluates a spatial relationship in the coordinate system of”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/select-layer-by-location.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Select Layer By Location",
+        "section": "官方页面正文检索“When using this tool, it is a possible and a valid result for none of ”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/select-layer-by-location.htm"
+      }
+    ],
+    "knowledge_point": "Select Layer By Location以居民点面为输入、滑坡体面为选择要素，使用Within关系与New selection的参数设置及结果检核"
+  },
+  {
+    "id": "NTT-2-1-0005",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某矿区开展地面塌陷隐患调查，需将钻孔揭露的岩性分段与已圈定的塌陷隐患区叠加，识别各隐患区内不同岩性的分布范围。题设项目条件：输入均为同一投影坐标系（单位米）的面要素类——钻孔岩性分段面（字段：ZK_ID钻孔编号、LITH岩性代码、DEPTH_M底深米、AREA_M2原投影面积平方米）和塌陷隐患区面（字段：HAZ_ID隐患区编号、HAZ_LEVEL隐患等级）；两图层均为简单面要素，无注记、尺寸或网络要素。要求只保留两图层几何相交部分，输出面要素类，保留全部输入属性，不修改XY Tolerance默认值；并输出按HAZ_ID、LITH分组的相交面积汇总表。请给出在ArcGIS Pro 3.4中的操作步骤、输出字段与检核方法。",
+    "answer": "1. 数据检查：确认钻孔岩性分段面与塌陷隐患区面均为简单面要素，处于同一投影坐标系（单位米），字段ZK_ID、LITH、DEPTH_M、AREA_M2、HAZ_ID、HAZ_LEVEL完整；两图层无注记、尺寸或网络等复杂要素。2. 许可确认：Intersect在Basic和Standard许可下输入要素类或图层数量限于两个，Advanced许可不受此限；本任务为两个输入，Basic/Standard即可执行，若后续增加输入需相应许可。3. 运行Intersect：在ArcGIS Pro 3.4中打开Analysis工具箱的Intersect工具，Input Features依次加入钻孔岩性分段面和塌陷隐患区面；Output Feature Class指定为文件地理数据库中的新要素类（如lith_haz_intersect）；Attributes To Join选All attributes；Output Type选Same as input（两输入均为面，输出为面）；XY Tolerance保持默认，即采用输入要素类空间参考的x,y容差属性，不手工改值。4. 结果整理：检查输出属性中是否同时带有ZK_ID、LITH、DEPTH_M、AREA_M2、HAZ_ID、HAZ_LEVEL；若需按隐患区统计岩性面积，用Summary Statistics对输出按HAZ_ID、LITH分组，统计Shape_Area的SUM，形成相交面积汇总表。5. 检核：确认输出无点、线几何；确认每个相交面同时对应一个钻孔岩性分段和一个隐患区；核对各HAZ_ID、LITH组合的相交面积合计不超过对应隐患区面积和岩性分段面积；抽查若干相交面，确认其几何位于两输入面的重叠范围内；确认未修改XY Tolerance且未将输出回写原始调查数据。6. 交付：输出相交面要素类、按HAZ_ID与LITH分组的相交面积汇总表，以及记录输入图层、许可和参数设置的作业说明。",
+    "explanation": "数据检查：确认钻孔岩性分段面与塌陷隐患区面均为简单面要素，处于同一投影坐标系（单位米），字段ZK_ID、LITH、DEPTH_M、AREA_M2、HAZ_ID、HAZ_LEVEL完整；两图层无注记、尺寸或网络等复杂要素。\n结果整理：检查输出属性中是否同时带有ZK_ID、LITH、DEPTH_M、AREA_M2、HAZ_ID、HAZ_LEVEL；若需按隐患区统计岩性面积，用Summary Statistics对输出按HAZ_ID、LITH分组，统计Shape_Area的SUM，形成相交面积汇总表。\n检核：确认输出无点、线几何；确认每个相交面同时对应一个钻孔岩性分段和一个隐患区；核对各HAZ_ID、LITH组合的相交面积合计不超过对应隐患区面积和岩性分段面积；抽查若干相交面，确认其几何位于两输入面的重叠范围内；确认未修改XY Tolerance且未将输出回写原始调查数据。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Intersect",
+        "section": "官方页面正文检索“Computes a geometric intersection of the input features. Features or p”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/intersect.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Intersect",
+        "section": "官方页面正文检索“Attribute values from the input feature classes will be copied to the ”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/intersect.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Intersect",
+        "section": "官方页面正文检索“With ArcGIS Desktop Basic and Desktop Standard licenses, the number of”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/intersect.htm"
+      }
+    ],
+    "knowledge_point": "用Intersect叠加钻孔岩性分段面与塌陷隐患区面并保留属性、按隐患区与岩性统计相交面积"
+  },
+  {
+    "id": "NTT-2-1-0006",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某矿区开展采空区与塌陷隐患区叠加分析，需要把采空区面与塌陷隐患区面合并为一张覆盖全区的叠加面，识别两者重叠区、仅采空区、仅隐患区以及被多边形完全围合的空隙。题设项目条件：输入均为同一投影坐标系（单位米）的简单面要素类——采空区面（字段：GOAF_ID采空区编号、GOAF_TYPE采空类型、AREA_M2原投影面积平方米）和塌陷隐患区面（字段：HAZ_ID隐患区编号、HAZ_LEVEL隐患等级）；两图层部分区域不重叠，且存在被多边形完全围合的空隙。要求输出面要素类保留全部输入属性，并生成空隙要素以便识别；输出后按GOAF_ID、HAZ_ID检查重叠与单侧区域，统计各区域面积。请给出在ArcGIS Pro 3.4中的操作步骤、参数设置与检核方法。",
+    "answer": "1. 数据检查：确认采空区面与塌陷隐患区面均为简单面要素，处于同一投影坐标系（单位米），字段GOAF_ID、GOAF_TYPE、AREA_M2、HAZ_ID、HAZ_LEVEL完整；两输入必须均为面几何，Union不支持点或线输入。2. 许可确认：Union在Basic和Standard许可下输入要素类或图层数量限于两个，Advanced许可不受此限；本任务为两个输入，Basic/Standard即可执行。3. 运行Union：在ArcGIS Pro 3.4中打开Analysis工具箱的Union工具，Input Features依次加入采空区面和塌陷隐患区面；Output Feature Class指定为文件地理数据库中的新要素类（如goaf_haz_union）；Attributes To Join选All attributes；XY Tolerance保持默认，即采用输入要素类空间参考的x,y容差属性；不勾选Gaps Allowed（即NO_GAPS），使被多边形完全围合的空隙生成要素。4. 结果整理：检查输出是否出现FID_<输入名>字段，用于标识各输入要素的参与情况；对空隙要素，其各输入FID值均为-1且无输入属性值，可据此查询识别。5. 检核：确认输出全部为面几何；确认重叠区同时带有采空区与隐患区属性，单侧区域对应一侧FID为-1；查询所有输入FID均为-1的要素即为空隙；核对输出总面积等于两输入覆盖范围的并集面积，且重叠区面积不超过任一输入对应面积；抽查若干要素确认其几何位于两输入覆盖范围内。6. 交付：输出叠加面要素类、空隙要素查询结果、按GOAF_ID与HAZ_ID统计的重叠及单侧区域面积表，以及记录输入图层、许可和参数设置的作业说明。",
+    "explanation": "数据检查：确认采空区面与塌陷隐患区面均为简单面要素，处于同一投影坐标系（单位米），字段GOAF_ID、GOAF_TYPE、AREA_M2、HAZ_ID、HAZ_LEVEL完整；两输入必须均为面几何，Union不支持点或线输入。\n结果整理：检查输出是否出现FID_<输入名>字段，用于标识各输入要素的参与情况；对空隙要素，其各输入FID值均为-1且无输入属性值，可据此查询识别。\n检核：确认输出全部为面几何；确认重叠区同时带有采空区与隐患区属性，单侧区域对应一侧FID为-1；查询所有输入FID均为-1的要素即为空隙；核对输出总面积等于两输入覆盖范围的并集面积，且重叠区面积不超过任一输入对应面积；抽查若干要素确认其几何位于两输入覆盖范围内。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Union",
+        "section": "官方页面正文检索“Computes a geometric union of the input features. All features and the”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/union.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Union",
+        "section": "官方页面正文检索“All input feature classes and feature layers must have polygon geometr”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/union.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Union",
+        "section": "官方页面正文检索“The FID_<name> values will be -1 for any input feature (or any part of”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/union.htm"
+      }
+    ],
+    "knowledge_point": "用Union合并采空区与塌陷隐患区面、保留属性并用FID全为-1识别围合空隙"
+  },
+  {
+    "id": "NTT-2-1-0007",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某矿区整理钻孔岩性编录成果，需按岩性代码把相邻且同岩性的分段面合并为连续岩性体，并统计每个岩性体的分段数量与累计厚度。题设项目条件：输入为同一投影坐标系（单位米）的钻孔岩性分段面要素类（字段：ZK_ID钻孔编号、LITH岩性代码、DEPTH_M底深米、AREA_M2原投影面积平方米）；部分同岩性分段在空间上相邻，部分不相邻，且存在DEPTH_M为空值的记录。要求按LITH字段聚合，输出允许多部件的岩性体面要素类，统计DEPTH_M的Count与Sum、AREA_M2的Sum，统计时排除空值；并检核输出要素数与岩性代码种类、统计值是否与输入一致。请给出在ArcGIS Pro 3.4中的操作步骤、参数设置与检核方法。",
+    "answer": "1. 数据检查：确认输入为简单面要素类，处于同一投影坐标系（单位米），字段ZK_ID、LITH、DEPTH_M、AREA_M2完整；检查DEPTH_M中空值记录数量并记录，因空值不参与统计。2. 运行Dissolve：在ArcGIS Pro 3.4中打开Data Management工具箱的Dissolve工具，Input Features选钻孔岩性分段面；Output Feature Class指定为文件地理数据库中的新要素类（如lith_dissolved）；Dissolve Fields选LITH；Statistics Fields添加DEPTH_M的Count与Sum、AREA_M2的Sum；Create multipart features保持勾选（MULTI_PART），允许同岩性相邻分段合并为多部件要素；Unsplit lines参数对线输入才适用，面输入无需设置。3. 结果整理：检查输出是否生成COUNT_DEPTH_M、SUM_DEPTH_M、SUM_AREA_M2等统计字段；确认输出按LITH聚合，同岩性相邻分段合并，不相邻分段形成多部件要素。4. 检核：确认输出要素数等于输入中LITH的不同取值数（无空LITH时）；核对各LITH的COUNT_DEPTH_M等于该岩性非空DEPTH_M记录数，SUM_DEPTH_M等于该岩性非空DEPTH_M之和，SUM_AREA_M2等于该岩性AREA_M2之和；抽查多部件要素确认其各部件均属同一LITH；确认空值未被计入统计。5. 交付：输出岩性体面要素类、按LITH的统计结果表，以及记录输入图层、空值数量、参数设置的作业说明。",
+    "explanation": "数据检查：确认输入为简单面要素类，处于同一投影坐标系（单位米），字段ZK_ID、LITH、DEPTH_M、AREA_M2完整；检查DEPTH_M中空值记录数量并记录，因空值不参与统计。\n结果整理：检查输出是否生成COUNT_DEPTH_M、SUM_DEPTH_M、SUM_AREA_M2等统计字段；确认输出按LITH聚合，同岩性相邻分段合并，不相邻分段形成多部件要素。\n检核：确认输出要素数等于输入中LITH的不同取值数（无空LITH时）；核对各LITH的COUNT_DEPTH_M等于该岩性非空DEPTH_M记录数，SUM_DEPTH_M等于该岩性非空DEPTH_M之和，SUM_AREA_M2等于该岩性AREA_M2之和；抽查多部件要素确认其各部件均属同一LITH；确认空值未被计入统计。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Dissolve",
+        "section": "官方页面正文检索“Aggregates features based on specified attributes.”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/dissolve.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Dissolve",
+        "section": "官方页面正文检索“Null values are excluded from all statistical calculations.”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/dissolve.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Dissolve",
+        "section": "官方页面正文检索“Checked—Multipart features will be allowed in the output feature class”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/dissolve.htm"
+      }
+    ],
+    "knowledge_point": "用Dissolve按岩性代码聚合钻孔分段面并统计非空厚度与面积"
+  },
+  {
+    "id": "NTT-2-1-0008",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某矿区开展地质灾害隐患点调查，需从全区地质灾害隐患面中裁出重点勘查区范围内的隐患面，形成重点勘查区隐患专题数据。题设项目条件：输入均为同一投影坐标系（单位米）的面要素类——全区地质灾害隐患面（字段：HAZ_ID隐患编号、HAZ_TYPE隐患类型、HAZ_LEVEL隐患等级、AREA_M2原投影面积平方米）和重点勘查区范围面（字段：AREA_ID勘查区编号、AREA_NAME勘查区名称）；要求输出面要素类保留全区隐患面的全部属性，仅保留与重点勘查区范围重叠的部分，不修改XY Tolerance默认值；并检核裁出后各隐患面面积不超过原隐患面面积、输出要素均落在勘查区范围内。请给出在ArcGIS Pro 3.4中的操作步骤、参数设置与检核方法。",
+    "answer": "1. 数据检查：确认全区地质灾害隐患面与重点勘查区范围面均为简单面要素，处于同一投影坐标系（单位米），字段HAZ_ID、HAZ_TYPE、HAZ_LEVEL、AREA_M2、AREA_ID、AREA_NAME完整；确认输入面几何有效。2. 运行Clip：在ArcGIS Pro 3.4中打开Analysis工具箱的Clip工具，Input Features选全区地质灾害隐患面；Clip Features选重点勘查区范围面；Output Feature Class指定为文件地理数据库中的新要素类（如haz_in_area）；XY Tolerance保持默认，即采用输入要素类空间参考的x,y容差属性，不手工改值。3. 结果整理：检查输出是否保留全区隐患面的全部属性字段（HAZ_ID、HAZ_TYPE、HAZ_LEVEL、AREA_M2等）；确认输出仅包含与勘查区范围重叠的隐患面部分，跨边界隐患面被裁切。4. 检核：确认输出全部为面几何；核对每个输出要素的几何面积不超过其对应原隐患面面积；确认输出要素几何均位于勘查区范围内；抽查跨边界隐患面，确认其被裁切且属性沿用原隐患面属性；确认未修改XY Tolerance且未将输出回写原始调查数据。5. 交付：输出勘查区隐患面要素类、裁切前后面积对比表，以及记录输入图层、许可和参数设置的作业说明。",
+    "explanation": "数据检查：确认全区地质灾害隐患面与重点勘查区范围面均为简单面要素，处于同一投影坐标系（单位米），字段HAZ_ID、HAZ_TYPE、HAZ_LEVEL、AREA_M2、AREA_ID、AREA_NAME完整；确认输入面几何有效。\n结果整理：检查输出是否保留全区隐患面的全部属性字段（HAZ_ID、HAZ_TYPE、HAZ_LEVEL、AREA_M2等）；确认输出仅包含与勘查区范围重叠的隐患面部分，跨边界隐患面被裁切。\n检核：确认输出全部为面几何；核对每个输出要素的几何面积不超过其对应原隐患面面积；确认输出要素几何均位于勘查区范围内；抽查跨边界隐患面，确认其被裁切且属性沿用原隐患面属性；确认未修改XY Tolerance且未将输出回写原始调查数据。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Clip",
+        "section": "官方页面正文检索“Extracts input features that overlay the clip features.”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/clip.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Clip",
+        "section": "官方页面正文检索“When the Input Features or Dataset values are polygons, the Clip Featu”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/clip.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Clip",
+        "section": "官方页面正文检索“The Output Features or Dataset parameter will contain all the attribut”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/clip.htm"
+      }
+    ],
+    "knowledge_point": "用Clip按重点勘查区范围裁切地质灾害隐患面并保留原属性"
+  },
+  {
+    "id": "NTT-2-1-0009",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某矿产地开展断层与岩性单元空间关系核查。题设项目条件：输入为同一投影坐标系（单位米）的断层缓冲区面要素类（字段FAULT_ID断层编号、FAULT_NAME断层名称、BUF_M2缓冲区面积平方米）和岩性单元面要素类（字段LITH_ID岩性单元编号、LITH_NAME岩性名称）。断层缓冲区面与岩性单元面各自互不重叠，但两套面之间存在相交、共边和点接触。要求用ArcGIS Pro 3.4 Polygon Neighbors，以断层缓冲区面为Input Features，Report By Fields选FAULT_ID和LITH_ID，勾选Include area overlaps，勾选Include both sides of neighbor relationship，Output Linear Units选Meters，Output Area Units选Square Meters，输出文件地理数据库表。需识别与各断层缓冲区相交或共边的岩性单元，并统计重叠面积、共边长度和节点接触次数。请给出操作、检核和交付成果。",
+    "answer": "操作步骤：1）确认两套面要素类位于同一投影坐标系且单位为米，检查FAULT_ID、LITH_ID无空值，面几何有效；2）在ArcGIS Pro 3.4中打开Polygon Neighbors工具，Input Features选断层缓冲区面，Output Table设为文件地理数据库表；3）Report By Fields选FAULT_ID和LITH_ID，勾选Include area overlaps和Include both sides of neighbor relationship；4）Output Linear Units选Meters，Output Area Units选Square Meters，XY Tolerance保持默认；5）运行工具生成邻接表；6）检核输出字段src_FAULT_ID、nbr_LITH_ID、AREA、LENGTH、NODE_COUNT，确认无邻接关系的要素无记录，抽查完全包含于缓冲区内的岩性单元在勾选面积重叠后有记录，并核对至少一对互逆记录；7）交付邻接表及字段说明、检核记录。",
+    "explanation": "操作步骤：1）确认两套面要素类位于同一投影坐标系且单位为米，检查FAULT_ID、LITH_ID无空值，面几何有效；2）在ArcGIS Pro 3.4中打开Polygon Neighbors工具，Input Features选断层缓冲区面，Output Table设为文件地理数据库表；3）Report By Fields选FAULT_ID和LITH_ID，勾选Include area overlaps和Include both sides of neighbor relationship；4）Output Linear Units选Meters，Output Area Units选Square Meters，XY Tolerance保持默认；5）运行工具生成邻接表；6）检核输出字段src_FAULT_ID、nbr_LITH_ID、AREA、LENGTH、NODE_COUNT，确认无邻接关系的要素无记录，抽查完全包含于缓冲区内的岩性单元在勾选面积重叠后有记录，并核对至少一对互逆记录；7）交付邻接表及字段说明、检核记录。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Polygon Neighbors",
+        "section": "官方页面正文检索“The tool analyzes polygon contiguity, summarizing the following betwee”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/polygon-neighbors.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Polygon Neighbors",
+        "section": "官方页面正文检索“The Report By Fields parameter is used to identify unique polygons or ”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/polygon-neighbors.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Polygon Neighbors",
+        "section": "官方页面正文检索“The Include area overlaps parameter must be checked to obtain records ”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/polygon-neighbors.htm"
+      }
+    ],
+    "knowledge_point": "Polygon Neighbors按报告字段汇总面邻接关系并输出重叠面积、共边长度和节点接触次数"
+  },
+  {
+    "id": "NTT-2-1-0010",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某矿产地开展断层线拐点与钻孔孔口空间关系核查。题设项目条件：输入为同一投影坐标系（单位米）的断层线要素类（字段FAULT_ID断层编号、FAULT_NAME断层名称、FAULT_TYPE断层类型），断层线含单部件和多部件线；另有一钻孔孔口点要素类（字段HOLE_ID钻孔编号）。要求用ArcGIS Pro 3.4 Feature Vertices To Points，以断层线为Input Features，Point Type选All vertices，输出断层拐点要素类。输出点应保留断层线原属性并新增ORIG_FID字段，多部件线的每个部件分别生成拐点。需形成断层拐点数据集供后续与钻孔孔口点叠加核查。请给出操作、检核和交付成果。",
+    "answer": "操作步骤：1）确认断层线要素类为线类型、位于投影坐标系（单位米），检查FAULT_ID无空值并确认多部件线情况；2）确认ArcGIS Pro 3.4具备Advanced许可，因为Feature Vertices To Points仅Advanced可用；3）打开Feature Vertices To Points工具，Input Features选断层线，Output Feature Class设为文件地理数据库要素类，Point Type选All vertices；4）运行工具生成断层拐点；5）检核输出点保留FAULT_ID、FAULT_NAME、FAULT_TYPE等原属性，新增ORIG_FID且与输入要素ID对应；抽查单部件线拐点数与几何顶点数一致，多部件线各部件均生成拐点；6）交付断层拐点要素类及检核记录。",
+    "explanation": "操作步骤：1）确认断层线要素类为线类型、位于投影坐标系（单位米），检查FAULT_ID无空值并确认多部件线情况；2）确认ArcGIS Pro 3.4具备Advanced许可，因为Feature Vertices To Points仅Advanced可用；3）打开Feature Vertices To Points工具，Input Features选断层线，Output Feature Class设为文件地理数据库要素类，Point Type选All vertices；4）运行工具生成断层拐点；5）检核输出点保留FAULT_ID、FAULT_NAME、FAULT_TYPE等原属性，新增ORIG_FID且与输入要素ID对应；抽查单部件线拐点数与几何顶点数一致，多部件线各部件均生成拐点；6）交付断层拐点要素类及检核记录。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Feature Vertices To Points",
+        "section": "官方页面正文检索“The attributes of the input features will be maintained in the output ”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/feature-vertices-to-points.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Feature Vertices To Points",
+        "section": "官方页面正文检索“For multipart lines or polygons, each part will be treated as a line. ”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/feature-vertices-to-points.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Feature Vertices To Points",
+        "section": "官方页面正文检索“All vertices—A point will be created at each input feature vertex. Thi”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/feature-vertices-to-points.htm"
+      }
+    ],
+    "knowledge_point": "Feature Vertices To Points按All vertices生成输入线全部顶点并保留原属性及ORIG_FID"
+  },
+  {
+    "id": "NTT-2-1-0011",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某矿产地开展断层带两侧岩性采样线布设。题设项目条件：输入为同一投影坐标系（单位米，适合局部距离测量）的断层线要素类（字段FAULT_ID断层编号、FAULT_NAME断层名称），断层线含单部件和多部件线。要求用ArcGIS Pro 3.4 Generate Transects Along Lines，以断层线为Input Features，Distance Between Transects设为题设项目参数200米，Transect Length设为题设项目参数100米，不勾选Generate transects at line start and end，输出垂直于断层线的采样横切线要素类。采样横切线总长100米，即断层线每侧各延伸50米。输出仅含ORIG_FID字段，需通过Add Join或Join Field关联断层线属性。请给出操作、检核和交付成果。",
+    "answer": "操作步骤：1）确认断层线要素类位于适合局部距离测量的投影坐标系（单位米），检查FAULT_ID无空值；2）打开Generate Transects Along Lines工具，Input Features选断层线，Output Feature Class设为文件地理数据库要素类；3）Distance Between Transects设为200 Meters，Transect Length设为100 Meters，不勾选Generate transects at line start and end；4）运行工具生成采样横切线；5）检核输出仅含ORIG_FID字段且与输入断层线Object ID对应，抽查横切线垂直于断层线、总长100米且断层线两侧各约50米，确认线起点和终点未生成横切线；6）用Add Join或Join Field按ORIG_FID关联FAULT_ID、FAULT_NAME等断层属性；7）交付采样横切线要素类、关联后属性表及检核记录。",
+    "explanation": "操作步骤：1）确认断层线要素类位于适合局部距离测量的投影坐标系（单位米），检查FAULT_ID无空值；2）打开Generate Transects Along Lines工具，Input Features选断层线，Output Feature Class设为文件地理数据库要素类；3）Distance Between Transects设为200 Meters，Transect Length设为100 Meters，不勾选Generate transects at line start and end；4）运行工具生成采样横切线；5）检核输出仅含ORIG_FID字段且与输入断层线Object ID对应，抽查横切线垂直于断层线、总长100米且断层线两侧各约50米，确认线起点和终点未生成横切线；6）用Add Join或Join Field按ORIG_FID关联FAULT_ID、FAULT_NAME等断层属性；7）交付采样横切线要素类、关联后属性表及检核记录。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Generate Transects Along Lines",
+        "section": "官方页面正文检索“Creates perpendicular transect lines at a regular interval along lines”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/generate-transects-along-lines.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Generate Transects Along Lines",
+        "section": "官方页面正文检索“The output of this tool has only one attribute, ORIG_FID, which stores”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/generate-transects-along-lines.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Generate Transects Along Lines",
+        "section": "官方页面正文检索“This is the overall length of each transect line, not the distance tha”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/generate-transects-along-lines.htm"
+      }
+    ],
+    "knowledge_point": "Generate Transects Along Lines按间隔和总长生成垂直横切线并以ORIG_FID关联输入属性"
+  },
+  {
+    "id": "NTT-2-1-0012",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某矿产地开展钻孔孔口与多条断层线的邻近关系分析。题设项目条件：输入为同一投影坐标系（单位米，适合距离测量）的钻孔孔口点要素类（字段HOLE_ID钻孔编号、DEPTH_M孔深）和断层线要素类（字段FAULT_ID断层编号、FAULT_NAME断层名称、FAULT_TYPE断层类型）。要求用ArcGIS Pro 3.4 Generate Near Table，以钻孔孔口点为Input Features，断层线为Near Features，Search Radius设为题设项目容差500米，勾选Location和Angle，Find only closest feature不勾选，Maximum number of closest matches设为3，Method选Planar，Distance Unit选Meters，输出独立邻近表。需为每个钻孔列出500米内最近3条断层的距离、最近点坐标和方位角。请给出操作、检核和交付成果。",
+    "answer": "操作步骤：1）确认钻孔孔口点和断层线位于适合距离测量的投影坐标系（单位米），检查HOLE_ID、FAULT_ID无空值；2）打开Generate Near Table工具，Input Features选钻孔孔口点，Near Features选断层线，Output Table设为文件地理数据库表；3）Search Radius设为500 Meters，勾选Location和Angle，不勾选Find only closest feature，Maximum number of closest matches设为3，Method选Planar，Distance Unit选Meters；4）运行工具生成邻近表；5）检核输出字段IN_FID、NEAR_FID、NEAR_DIST、NEAR_RANK、FROM_X、FROM_Y、NEAR_X、NEAR_Y、NEAR_ANGLE，确认每个钻孔最多3条记录且NEAR_RANK从1起排序，500米内无断层的钻孔无记录，相交时NEAR_DIST和NEAR_ANGLE为0且FROM与NEAR坐标相同；6）交付邻近表及检核记录。",
+    "explanation": "操作步骤：1）确认钻孔孔口点和断层线位于适合距离测量的投影坐标系（单位米），检查HOLE_ID、FAULT_ID无空值；2）打开Generate Near Table工具，Input Features选钻孔孔口点，Near Features选断层线，Output Table设为文件地理数据库表；3）Search Radius设为500 Meters，勾选Location和Angle，不勾选Find only closest feature，Maximum number of closest matches设为3，Method选Planar，Distance Unit选Meters；4）运行工具生成邻近表；5）检核输出字段IN_FID、NEAR_FID、NEAR_DIST、NEAR_RANK、FROM_X、FROM_Y、NEAR_X、NEAR_Y、NEAR_ANGLE，确认每个钻孔最多3条记录且NEAR_RANK从1起排序，500米内无断层的钻孔无记录，相交时NEAR_DIST和NEAR_ANGLE为0且FROM与NEAR坐标相同；6）交付邻近表及检核记录。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Generate Near Table",
+        "section": "官方页面正文检索“Unlike the Near tool, which modifies the input, Generate Near Table wr”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/generate-near-table.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Generate Near Table",
+        "section": "官方页面正文检索“If the Search Radius parameter value is specified and no near feature ”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/generate-near-table.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Generate Near Table",
+        "section": "官方页面正文检索“When the input and near feature intersect, the following values will b”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/generate-near-table.htm"
+      }
+    ],
+    "knowledge_point": "Generate Near Table在搜索半径内输出多个最近要素的距离、最近点坐标和方位角"
+  },
+  {
+    "id": "NTT-2-1-0013",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某矿区开展地质灾害隐患网格化排查，需用ArcGIS Pro 3.4 Generate Tessellation生成规则方格网，与已有排查单元区分。题设项目条件：输入为同一投影坐标系（单位米）的矿区范围面要素类（字段MINE_ID矿区编号、MINE_NAME矿区名称），已有排查单元面要素类（字段UNIT_ID单元编号、UNIT_NAME单元名称，单元面互不重叠）。要求以矿区范围面要素类的范围为Extent，Shape Type选Square，Size按边长100米换算为10000平方米，Spatial Reference采用输入范围坐标系；输出为覆盖矿区范围的方格网面要素类，并检核：输出含GRID_ID字段且GRID_ID唯一、方格网覆盖矿区范围且边缘方格允许超出输入范围、方格为正方形且面积与Size一致、无空几何。请给出操作、检核和交付成果。",
+    "answer": "操作步骤：1. 在ArcGIS Pro 3.4中加载矿区范围面要素类和已有排查单元面要素类，确认两者坐标系一致、单位为米，检查矿区范围面字段MINE_ID、MINE_NAME完整。2. 打开Generate Tessellation工具，Output Feature Class指定为新建方格网要素类（如MINE_GRID_100M），Extent选择矿区范围面要素类（All Features），Shape Type选Square，Size输入10000 Square Meters，Spatial Reference选择与输入范围一致的投影坐标系。3. 运行工具，生成覆盖矿区范围的方格网。4. 检核：确认输出含GRID_ID字段且取值唯一；核对方格网覆盖矿区范围，边缘方格允许超出输入范围；抽查方格为正方形、面积与10000平方米一致；检查无空几何。5. 交付方格网要素类及检核记录，与已有排查单元面区分保存。",
+    "explanation": "操作步骤：1. 在ArcGIS Pro 3.4中加载矿区范围面要素类和已有排查单元面要素类，确认两者坐标系一致、单位为米，检查矿区范围面字段MINE_ID、MINE_NAME完整。\n检核：确认输出含GRID_ID字段且取值唯一；核对方格网覆盖矿区范围，边缘方格允许超出输入范围；抽查方格为正方形、面积与10000平方米一致；检查无空几何。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Generate Tessellation",
+        "section": "官方页面正文检索“Generates a tessellated grid of regular polygon features to cover a gi”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/generatetesellation.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Generate Tessellation",
+        "section": "官方页面正文检索“To ensure that the entire input extent is covered by the tessellated g”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/generatetesellation.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Generate Tessellation",
+        "section": "官方页面正文检索“The GRID_ID field will be added to the output.”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/generatetesellation.htm"
+      }
+    ],
+    "knowledge_point": "Generate Tessellation生成规则方格网的范围、形状、面积参数与GRID_ID输出要求"
+  },
+  {
+    "id": "NTT-2-1-0014",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某矿区开展断层影响带面要素拆分整理，需用ArcGIS Pro 3.4 Multipart To Singlepart将多部件断层影响带拆为单部件，便于逐段核查。题设项目条件：输入为同一投影坐标系（单位米）的断层影响带面要素类（字段FAULT_ID断层编号、FAULT_NAME断层名称、ZONE_TYPE影响带类型，部分要素为多部件）。要求以该面要素类为Input Features执行Multipart To Singlepart，输出单部件面要素类，并检核：输出保留原属性字段、新增ORIG_FID字段且等于输入要素ID、每个多部件要素的各部分均拆为独立要素、原本单部件要素不受影响、输出要素数不少于输入要素数。请给出操作、检核和交付成果。",
+    "answer": "操作步骤：1. 在ArcGIS Pro 3.4中加载断层影响带面要素类，确认坐标系一致、单位为米，检查FAULT_ID、FAULT_NAME、ZONE_TYPE字段完整，记录输入要素数。2. 打开Multipart To Singlepart工具，Input Features选择断层影响带面要素类，Output Feature Class指定为新建单部件面要素类（如FAULT_ZONE_SINGLEPART）。3. 运行工具，生成单部件面要素类。4. 检核：确认输出保留原属性字段并新增ORIG_FID字段，ORIG_FID取值对应输入要素ID；按ORIG_FID统计输出要素数，多部件要素对应多个输出要素，单部件要素对应一个；确认输出要素数不少于输入要素数，无空几何。5. 交付单部件面要素类及检核记录，必要时可按ORIG_FID用Dissolve工具重构多部件要素。",
+    "explanation": "操作步骤：1. 在ArcGIS Pro 3.4中加载断层影响带面要素类，确认坐标系一致、单位为米，检查FAULT_ID、FAULT_NAME、ZONE_TYPE字段完整，记录输入要素数。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Multipart To Singlepart",
+        "section": "官方页面正文检索“Creates a feature class of singlepart features by separating multipart”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/multipart-to-singlepart.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Multipart To Singlepart",
+        "section": "官方页面正文检索“The attributes of the input features will be maintained in the output ”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/multipart-to-singlepart.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Multipart To Singlepart",
+        "section": "官方页面正文检索“Each part of a multipart feature will be separated into individual fea”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/multipart-to-singlepart.htm"
+      }
+    ],
+    "knowledge_point": "Multipart To Singlepart拆分多部件要素、保留属性与ORIG_FID字段的规则"
+  },
+  {
+    "id": "NTT-2-1-0015",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某矿区开展钻孔岩性与蚀变等级叠加分析，需用ArcGIS Pro 3.4 Combine将两幅整数栅格组合为唯一组合编码。题设项目条件：输入为同一投影坐标系、同一像元大小且像元对齐的两幅整数栅格：钻孔岩性栅格LITHO_RASTER（取值1—5代表不同岩性代码）和蚀变等级栅格ALTER_RASTER（取值1—3代表不同蚀变等级），均为单波段。要求以两幅栅格为Input rasters执行Combine，输出整数组合栅格，并检核：输出为整数类型、输出属性表含两幅输入栅格对应字段且字段顺序与输入顺序一致、每种输入值组合对应唯一输出整数值、输出像元数与输入一致、无空值。请给出操作、检核和交付成果。",
+    "answer": "操作步骤：1. 在ArcGIS Pro 3.4中确认已具备Spatial Analyst许可，加载LITHO_RASTER和ALTER_RASTER，检查两者坐标系、像元大小一致且像元对齐，均为单波段整数栅格，记录输入像元数。2. 打开Combine工具，Input rasters依次添加LITHO_RASTER、ALTER_RASTER，输出栅格指定为新建整数栅格（如LITHO_ALTER_COMBINE）。3. 运行工具，生成组合栅格。4. 检核：确认输出为整数类型；查看输出属性表，确认含两幅输入栅格对应字段且字段顺序与输入顺序一致；核对每种输入值组合对应唯一输出整数值；确认输出像元数与输入一致、无空值。5. 交付组合栅格及属性表、检核记录。",
+    "explanation": "操作步骤：1. 在ArcGIS Pro 3.4中确认已具备Spatial Analyst许可，加载LITHO_RASTER和ALTER_RASTER，检查两者坐标系、像元大小一致且像元对齐，均为单波段整数栅格，记录输入像元数。\n检核：确认输出为整数类型；查看输出属性表，确认含两幅输入栅格对应字段且字段顺序与输入顺序一致；核对每种输入值组合对应唯一输出整数值；确认输出像元数与输入一致、无空值。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Combine",
+        "section": "官方页面正文检索“Combines multiple rasters so that a unique output value is assigned to”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/spatial-analyst/combine.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Combine",
+        "section": "官方页面正文检索“The output raster is always of integer type.”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/spatial-analyst/combine.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Combine",
+        "section": "官方页面正文检索“Each raster input is represented by a field in the output raster attri”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/spatial-analyst/combine.htm"
+      }
+    ],
+    "knowledge_point": "Combine组合多幅整数栅格、唯一组合编码与输出属性表字段规则"
+  },
+  {
+    "id": "NTT-2-1-0016",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某矿区开展地质灾害隐患分区与岩性类型面积交叉统计，需用ArcGIS Pro 3.4 Tabulate Area计算各隐患分区内不同岩性类型的面积。题设项目条件：输入为同一投影坐标系（单位米）的隐患分区面要素类（字段ZONE_ID分区编号、ZONE_NAME分区名称，分区面互不重叠）和岩性类型整数栅格LITHO_RASTER（字段VALUE，取值1—5代表不同岩性代码）。要求以隐患分区面要素类为Input raster or feature zone data、Zone field选ZONE_ID，以LITHO_RASTER为Input raster or feature class data、Class field选VALUE，Processing cell size按题设设为10米，Classes as rows in output table不勾选，输出交叉统计表，并检核：表中每个分区一条记录、每个岩性类型一个面积字段、各分区各岩性面积之和与分区面积对应、无空值。请给出操作、检核和交付成果。",
+    "answer": "操作步骤：1. 在ArcGIS Pro 3.4中确认已具备Spatial Analyst许可，加载隐患分区面要素类和LITHO_RASTER，检查坐标系一致、单位为米，分区面互不重叠，ZONE_ID、VALUE字段完整。2. 打开Tabulate Area工具，Input raster or feature zone data选择隐患分区面要素类，Zone field选ZONE_ID；Input raster or feature class data选择LITHO_RASTER，Class field选VALUE；Processing cell size输入10；Classes as rows in output table不勾选；Output table指定为新建交叉统计表（如HAZARD_LITHO_AREA）。3. 运行工具，生成交叉统计表。4. 检核：确认表中每个分区一条记录、每个岩性类型一个面积字段；按分区汇总各岩性面积并与分区面积对应；检查无空值。5. 交付交叉统计表及检核记录。",
+    "explanation": "操作步骤：1. 在ArcGIS Pro 3.4中确认已具备Spatial Analyst许可，加载隐患分区面要素类和LITHO_RASTER，检查坐标系一致、单位为米，分区面互不重叠，ZONE_ID、VALUE字段完整。\n检核：确认表中每个分区一条记录、每个岩性类型一个面积字段；按分区汇总各岩性面积并与分区面积对应；检查无空值。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Tabulate Area",
+        "section": "官方页面正文检索“Calculates cross-tabulated areas between two datasets and outputs a ta”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/spatial-analyst/tabulate-area.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Tabulate Area",
+        "section": "官方页面正文检索“If either of the input datasets is a feature class, it is converted in”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/spatial-analyst/tabulate-area.htm"
+      }
+    ],
+    "knowledge_point": "Tabulate Area对分区与类别数据交叉统计面积、输出表结构及处理像元大小设置"
+  },
+  {
+    "id": "NTT-2-1-0017",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某矿区开展勘探剖面核查，需用ArcGIS Pro 3.4 Points To Line将同一剖面的钻孔孔口点连成剖面线。题设项目条件：输入为同一投影坐标系（单位米）的钻孔孔口点要素类，字段HOLE_ID钻孔编号、PROFILE_ID剖面编号、SEQ_NO孔口沿剖面顺序号、LITHO岩性代码；同一剖面点按SEQ_NO升序排列。要求：以孔口点为Input Features，Line Field选PROFILE_ID，Sort Field选SEQ_NO，Close Line不勾选，Line Construction Method选Construct continuous line，Attribute Source选From both start and end points，Transfer Fields选HOLE_ID和LITHO；输出剖面线要素类。请给出操作、检核和交付成果。",
+    "answer": "一、输入确认：确认孔口点与输出位于同一投影坐标系（单位米），PROFILE_ID、SEQ_NO、HOLE_ID、LITHO字段存在且类型可用；同一PROFILE_ID内SEQ_NO不重复，否则排序结果不确定。二、执行Points To Line：在ArcGIS Pro 3.4中打开Points To Line工具，Input Features选孔口点，Output Feature Class指定输出剖面线要素类；Line Field选PROFILE_ID，Sort Field选SEQ_NO，Close Line不勾选，Line Construction Method选Construct continuous line，Attribute Source选From both start and end points，Transfer Fields选HOLE_ID和LITHO。三、结果检核：确认每个剖面只生成一条连续线，顶点数等于该剖面孔口点数；单点剖面不生成线（工具仅在线含两个及以上顶点时写出）；检查输出属性含PROFILE_ID及START_HOLE_ID、END_HOLE_ID、START_LITHO、END_LITHO，且起终点属性与按SEQ_NO排序的首末孔口一致；抽查线顶点顺序与SEQ_NO一致。四、交付：提交剖面线要素类、输入点与输出线对照检查记录及字段说明。",
+    "explanation": "一、输入确认：确认孔口点与输出位于同一投影坐标系（单位米），PROFILE_ID、SEQ_NO、HOLE_ID、LITHO字段存在且类型可用；同一PROFILE_ID内SEQ_NO不重复，否则排序结果不确定。\n三、结果检核：确认每个剖面只生成一条连续线，顶点数等于该剖面孔口点数；单点剖面不生成线（工具仅在线含两个及以上顶点时写出）；检查输出属性含PROFILE_ID及START_HOLE_ID、END_HOLE_ID、START_LITHO、END_LITHO，且起终点属性与按SEQ_NO排序的首末孔口一致；抽查线顶点顺序与SEQ_NO一致。\n四、交付：提交剖面线要素类、输入点与输出线对照检查记录及字段说明。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Points To Line",
+        "section": "官方页面正文检索“If a field is specified as the Line Field parameter value, line featur”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/points-to-line.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Points To Line",
+        "section": "官方页面正文检索“If a field is specified as the Sort Field parameter value, points will”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/points-to-line.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Points To Line",
+        "section": "官方页面正文检索“From both start and end points—Attributes will be transferred from the”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/points-to-line.htm"
+      }
+    ],
+    "knowledge_point": "Points To Line按线字段分组、按排序字段连续构建剖面线并传递起终点属性"
+  },
+  {
+    "id": "NTT-2-1-0018",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某矿区开展断层长度与走向核查，需用ArcGIS Pro 3.4 Calculate Geometry Attributes为断层线要素计算长度和方位角。题设项目条件：输入为同一投影坐标系（单位米）的断层线要素类，字段FAULT_ID断层编号、FAULT_NAME断层名称、FAULT_TYPE断层类型；要求新增LEN_M字段计算Length（单位Meters），新增BEARING字段计算Line bearing，不改变输入坐标系。请给出操作、检核和交付成果。",
+    "answer": "一、输入确认：确认断层线要素类为同一投影坐标系（单位米），FAULT_ID、FAULT_NAME、FAULT_TYPE字段存在；记录输入要素数量与几何状态，因该工具会修改输入数据，先备份或另存工作副本。二、执行Calculate Geometry Attributes：在ArcGIS Pro 3.4中打开工具，Input Features选断层线工作副本；Geometry Attributes添加两项：新字段LEN_M对应Length，新字段BEARING对应Line bearing；Length Unit选Meters；Coordinate System保持输入默认；Area Unit不适用。三、结果检核：确认LEN_M与BEARING为double字段且逐要素有值；LEN_M应等于该线在输入坐标系下的平面长度（单位米），BEARING取值在0—360之间，0为北、90为东、180为南、270为西，且与线起点到终点方向一致；抽查若干断层与几何量算结果比对，空几何或零长度线单独标记。四、交付：提交更新后的断层线要素类、字段说明及抽查核对记录。",
+    "explanation": "三、结果检核：确认LEN_M与BEARING为double字段且逐要素有值；LEN_M应等于该线在输入坐标系下的平面长度（单位米），BEARING取值在0—360之间，0为北、90为东、180为南、270为西，且与线起点到终点方向一致；抽查若干断层与几何量算结果比对，空几何或零长度线单独标记。\n四、交付：提交更新后的断层线要素类、字段说明及抽查核对记录。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Calculate Geometry Attributes",
+        "section": "官方页面正文检索“This tool modifies the input data. See Tools that modify or update the”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/calculate-geometry-attributes.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Calculate Geometry Attributes",
+        "section": "官方页面正文检索“Length—An attribute will be added to store the length of each line fea”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/calculate-geometry-attributes.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Calculate Geometry Attributes",
+        "section": "官方页面正文检索“Line bearing—An attribute will be added to store the start-to-end bear”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/calculate-geometry-attributes.htm"
+      }
+    ],
+    "knowledge_point": "Calculate Geometry Attributes计算线长度与线方位角并注意修改输入数据"
+  },
+  {
+    "id": "NTT-2-1-0019",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某矿区开展地质灾害隐患区钻孔统计，需用ArcGIS Pro 3.4 Summarize Within按隐患区汇总钻孔孔口点。题设项目条件：输入为同一投影坐标系（单位米）的隐患区面要素类（字段ZONE_ID隐患区编号、ZONE_NAME隐患区名称，面互不重叠）和钻孔孔口点要素类（字段HOLE_ID钻孔编号、LITHO岩性代码、DEPTH_M孔深，单位米）。要求：以隐患区面为Input Polygons、孔口点为Input Summary Features，勾选Keep all input polygons和Add shape summary attributes，Summary Fields对DEPTH_M求Sum和Mean，Group Field选LITHO并输出Output Grouped Table，勾选Add group percentages，不勾选Add minority and majority attributes；输出为隐患区汇总要素类和分组表。请给出操作、检核和交付成果。",
+    "answer": "一、输入确认：确认隐患区面与孔口点位于同一投影坐标系（单位米），ZONE_ID、ZONE_NAME、HOLE_ID、LITHO、DEPTH_M字段存在；DEPTH_M为数值字段，空值不参与统计；隐患区面互不重叠。二、执行Summarize Within：在ArcGIS Pro 3.4中打开工具，Input Polygons选隐患区面，Input Summary Features选孔口点，Output Feature Class指定隐患区汇总要素类；勾选Keep all input polygons和Add shape summary attributes（点要素无需Shape Unit）；Summary Fields添加DEPTH_M的Sum和Mean；Group Field选LITHO，Output Grouped Table指定分组表，勾选Add group percentages，不勾选Add minority and majority attributes。三、结果检核：确认每个隐患区在汇总要素类中保留一条记录，无钻孔隐患区仍保留且计数为0；各隐患区孔口点计数合计等于落入该区的孔口点数；DEPTH_M的Sum、Mean与孔口点属性按区统计一致，空值不参与；分组表按LITHO列出各组计数、Sum、Mean及百分比，各组计数之和与汇总要素类计数一致。四、交付：提交隐患区汇总要素类、分组表及核对记录。",
+    "explanation": "四、交付：提交隐患区汇总要素类、分组表及核对记录。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Summarize Within",
+        "section": "官方页面正文检索“Overlays a polygon layer with another layer to summarize the number of”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/summarize-within.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Summarize Within",
+        "section": "官方页面正文检索“Null values are excluded from all statistical calculations.”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/summarize-within.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Summarize Within",
+        "section": "官方页面正文检索“When a group field is provided, the Output Grouped Table parameter val”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/summarize-within.htm"
+      }
+    ],
+    "knowledge_point": "Summarize Within按多边形汇总点要素、分组统计数值字段并输出分组表"
+  },
+  {
+    "id": "NTT-2-1-0020",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某矿区开展钻孔岩性分段与断层带空间关联核查，需用ArcGIS Pro 3.4 Spatial Join将钻孔岩性分段面与断层线关联。题设项目条件：输入为同一投影坐标系（单位米）的钻孔岩性分段面要素类（字段SEG_ID分段编号、HOLE_ID钻孔编号、LITHO岩性代码、THICK_M分段厚度，单位米）和断层线要素类（字段FAULT_ID断层编号、FAULT_NAME断层名称、FAULT_TYPE断层类型）。要求：以岩性分段面为Target Features、断层线为Join Features，Match Option选Intersect，Join Operation选Join one to one，Keep All Target Features勾选，Field Map中保留SEG_ID、HOLE_ID、LITHO、THICK_M、FAULT_ID、FAULT_NAME、FAULT_TYPE，并对FAULT_TYPE设置Concatenate合并规则、分隔符为逗号；输出岩性分段-断层关联面要素类。请给出输入确认、工具参数、结果检核和交付步骤。",
+    "answer": "一、输入确认：确认岩性分段面与断层线位于同一投影坐标系（单位米），SEG_ID、HOLE_ID、LITHO、THICK_M、FAULT_ID、FAULT_NAME、FAULT_TYPE字段存在；分段面互不重叠，按SEG_ID唯一标识。二、执行Spatial Join：在ArcGIS Pro 3.4中打开Spatial Join工具，Target Features选岩性分段面，Join Features选断层线，Output Feature Class指定输出关联面要素类；Join Operation选Join one to one，勾选Keep All Target Features；Match Option选Intersect；在Field Map中保留SEG_ID、HOLE_ID、LITHO、THICK_M、FAULT_ID、FAULT_NAME、FAULT_TYPE，并对FAULT_TYPE设置Concatenate合并规则，分隔符输入逗号。三、结果检核：确认输出含Join_Count、TARGET_FID字段；同一分段面与多条断层相交时输出仍为一行，FAULT_TYPE为各断层类型以逗号连接的值，Join_Count反映匹配断层数；无相交断层的分段面按Keep All Target Features保留，FAULT_ID等连接字段为空；抽查分段面与断层线是否相交，不相交的断层不应关联。四、交付：提交岩性分段-断层关联面要素类、工具参数记录及抽查核对记录。",
+    "explanation": "三、结果检核：确认输出含Join_Count、TARGET_FID字段；同一分段面与多条断层相交时输出仍为一行，FAULT_TYPE为各断层类型以逗号连接的值，Join_Count反映匹配断层数；无相交断层的分段面按Keep All Target Features保留，FAULT_ID等连接字段为空；抽查分段面与断层线是否相交，不相交的断层不应关联。\n四、交付：提交岩性分段-断层关联面要素类、工具参数记录及抽查核对记录。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Spatial Join",
+        "section": "官方页面正文检索“Join one to one—If multiple join features are found that have the same”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/spatial-join.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Spatial Join",
+        "section": "官方页面正文检索“When using the Concatenate action, you can specify a delimiter such as”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/spatial-join.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Spatial Join",
+        "section": "官方页面正文检索“All input target features will be written to the output feature class ”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/spatial-join.htm"
+      }
+    ],
+    "knowledge_point": "Spatial Join以Intersect关联面与线，Join one to one下用Concatenate合并多条断层属性"
+  },
+  {
+    "id": "NTT-2-1-0021",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某矿产地开展钻孔孔口与断层影响范围的空间关系筛查，需从钻孔孔口点中选出位于任一断层缓冲区内的孔口。题设项目条件：输入为同一投影坐标系（单位米）的钻孔孔口点要素类（字段HOLE_ID钻孔编号、DEPTH_M孔深米）和断层缓冲区面要素类（字段FAULT_ID断层编号、FAULT_NAME断层名称、BUF_M2缓冲区面积平方米）。要求用ArcGIS Pro 3.4 Select Layer By Location，以钻孔孔口点为Input Features、断层缓冲区面为Selecting Features，Relationship选Within，Selection Type选New selection，不勾选Invert Spatial Relationship；输出选中钻孔孔口图层并导出为要素类，保留HOLE_ID、DEPTH_M。请给出操作、检核和交付成果。",
+    "answer": "操作步骤：1.确认钻孔孔口点与断层缓冲区面均为同一投影坐标系（单位米）的简单点、面要素，字段完整，且已具备ArcGIS Pro 3.4所需许可。2.在ArcGIS Pro 3.4中打开Select Layer By Location工具，Input Features选钻孔孔口点图层，Selecting Features选断层缓冲区面图层。3.Relationship选Within，使孔口点位于缓冲区面内部时被选中；Selection Type选New selection，替换原有选择；Invert Spatial Relationship保持不勾选。4.运行后查看图层选中记录，并在地理处理历史或Parameters > Count中查看选中数，也可用Get Count核对。5.将选中孔口导出为独立要素类，保留HOLE_ID、DEPTH_M。检核：选中孔口均应落在至少一个断层缓冲区面内，未选中孔口均不在任何缓冲区面内；边界上的孔口按Within规则判定；选中数为0时结果为0条选中而非报错；导出记录数与选中数一致且字段完整。交付选中孔口图层、导出要素类及选中数记录。",
+    "explanation": "运行后查看图层选中记录，并在地理处理历史或Parameters > Count中查看选中数，也可用Get Count核对。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Select Layer By Location",
+        "section": "官方页面正文检索“Within—The features in the input layer will be selected if they are wi”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/select-layer-by-location.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Select Layer By Location",
+        "section": "官方页面正文检索“When using this tool, it is a possible and a valid result for none of ”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/select-layer-by-location.htm"
+      }
+    ],
+    "knowledge_point": "Select Layer By Location按Within关系筛选位于断层缓冲区内的钻孔孔口"
+  },
+  {
+    "id": "NTT-2-1-0022",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某矿产地开展钻孔揭露岩性单元与断层影响带的空间叠合分析，需得到两者实际重叠的平面范围。题设项目条件：输入为同一投影坐标系（单位米）的断层缓冲区面要素类（字段FAULT_ID断层编号、FAULT_NAME断层名称、BUF_M2缓冲区面积平方米）和钻孔揭露岩性单元面要素类（字段LITH_ID岩性单元编号、LITH_NAME岩性名称、LITH_AREA_M2岩性单元面积平方米）。要求用ArcGIS Pro 3.4 Intersect，以断层缓冲区面和岩性单元面为Input Features，Output Type选Same as input，Attributes To Join选All attributes，XY Tolerance保持默认；输出重叠面要素类，并检核：输出面均为断层缓冲区与岩性单元的几何交集、输出属性含FAULT_ID与LITH_ID、按LITH_ID分组汇总输出重叠面积后不超过对应原岩性单元LITH_AREA_M2、无空几何。请给出操作、检核和交付成果。",
+    "answer": "操作步骤：1.确认断层缓冲区面与岩性单元面均为同一投影坐标系（单位米）的简单面要素，字段完整，且具备ArcGIS Pro 3.4所需许可。2.打开Intersect工具，Input Features同时加入断层缓冲区面和岩性单元面。3.Output Feature Class指定输出位置与名称；Output Type选Same as input，使全为面输入时输出为面；Attributes To Join选All attributes；XY Tolerance保持默认，不修改。4.运行工具，得到两套面在所有图层上重叠部分的输出面要素类。5.检核输出：确认无空几何；确认输出属性含FAULT_ID、FAULT_NAME、LITH_ID、LITH_NAME等字段；按LITH_ID分组汇总输出面面积，与对应原岩性单元LITH_AREA_M2比较，重叠面积不应超过原单元面积；必要时抽查典型重叠区几何是否确为两输入面的交集。交付重叠面要素类、字段清单和分组汇总检核表。",
+    "explanation": "检核输出：确认无空几何；确认输出属性含FAULT_ID、FAULT_NAME、LITH_ID、LITH_NAME等字段；按LITH_ID分组汇总输出面面积，与对应原岩性单元LITH_AREA_M2比较，重叠面积不应超过原单元面积；必要时抽查典型重叠区几何是否确为两输入面的交集。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Intersect",
+        "section": "官方页面正文检索“Computes a geometric intersection of the input features. Features or p”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/intersect.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Intersect",
+        "section": "官方页面正文检索“All attributes—All the attributes from the input features will be tran”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/intersect.htm"
+      }
+    ],
+    "knowledge_point": "Intersect计算断层缓冲区与岩性单元面重叠范围并保留属性"
+  },
+  {
+    "id": "NTT-2-1-0023",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某矿产地开展断层缓冲区、钻孔揭露岩性单元与已知滑坡体范围的空间叠合整理，需将三套面要素合并为一张保留来源属性的叠合面图层，用于识别同时受多类地质要素影响的区段。题设项目条件：输入为同一投影坐标系（单位米）的断层缓冲区面要素类（字段FAULT_ID断层编号、FAULT_NAME断层名称）、钻孔揭露岩性单元面要素类（字段LITH_ID岩性单元编号、LITH_NAME岩性名称）和滑坡体面要素类（字段SLIDE_ID滑坡编号、SLIDE_NAME滑坡名称），三套均为面要素。要求用ArcGIS Pro 3.4 Union，以三套面为Input Features，Attributes To Join选All attributes，XY Tolerance保持默认，Gaps Allowed保持默认勾选；输出叠合面要素类，并检核：输出包含各输入面及其重叠部分、保留各输入字段、各输入来源FID字段存在、输出总面积与三套输入面并集范围一致、无空几何。请给出操作、检核和交付成果。",
+    "answer": "操作步骤：1.确认断层缓冲区面、岩性单元面和滑坡体面均为同一投影坐标系（单位米）的简单面要素，字段完整，且具备ArcGIS Pro 3.4所需许可。2.打开Union工具，Input Features依次加入三套面要素类。3.Output Feature Class指定输出位置与名称；Attributes To Join选All attributes；XY Tolerance保持默认，不修改；Gaps Allowed保持默认勾选，使完全封闭的空隙不生成要素。4.运行工具，得到包含所有输入面及其重叠部分的叠合面要素类。5.检核：确认输出保留FAULT_ID、FAULT_NAME、LITH_ID、LITH_NAME、SLIDE_ID、SLIDE_NAME等属性；确认存在对应各输入的FID_<name>字段；确认无空几何；将输出面与三套输入面并集范围比较，总面积应与并集范围一致；抽查重叠区属性是否同时带有多套来源信息。交付叠合面要素类、字段清单和面积核对记录。",
+    "explanation": "交付叠合面要素类、字段清单和面积核对记录。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Union",
+        "section": "官方页面正文检索“Computes a geometric union of the input features. All features and the”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/union.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Union",
+        "section": "官方页面正文检索“The output feature class will contain a FID_<name> attribute for each ”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/union.htm"
+      }
+    ],
+    "knowledge_point": "Union合并断层缓冲区、岩性单元与滑坡体面并保留来源属性"
+  },
+  {
+    "id": "NTT-2-1-0024",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某矿区开展钻孔岩性分段属性汇总，需按钻孔编号和岩性名称聚合钻孔岩性分段面，并统计各组合的分段厚度合计与样品编号计数。题设项目条件：输入为同一投影坐标系（单位米）的钻孔岩性分段面要素类，字段包括HOLE_ID（钻孔编号）、LITH_NAME（岩性名称）、THICK_M（分段厚度，米）和SAMPLE_NO（样品编号）；同一HOLE_ID与LITH_NAME组合可能对应多个分段面。要求用ArcGIS Pro 3.4 Dissolve，Dissolve Fields选HOLE_ID和LITH_NAME，Statistics Fields对THICK_M求Sum、对SAMPLE_NO求Count，Create multipart features保持默认勾选，Unsplit lines保持默认；输出为按HOLE_ID与LITH_NAME聚合的汇总面要素类。请给出操作步骤、检核要点和交付成果。",
+    "answer": "操作步骤：1.确认输入为同一投影坐标系（单位米）的面要素类，HOLE_ID、LITH_NAME、THICK_M、SAMPLE_NO字段完整，并具备ArcGIS Pro 3.4所需许可。2.打开Dissolve工具，Input Features选择钻孔岩性分段面要素类。3.Output Feature Class指定输出位置和名称。4.Dissolve Fields选择HOLE_ID和LITH_NAME，使同一钻孔同一岩性名称的分段按属性聚合。5.Statistics Fields添加THICK_M的Sum和SAMPLE_NO的Count；Create multipart features保持默认勾选，Unsplit lines保持默认。6.运行工具，生成汇总面要素类。检核：确认每个HOLE_ID与LITH_NAME组合仅有一条记录；确认统计字段名为SUM_THICK_M和COUNT_SAMPLE_NO；确认THICK_M为空的分段不参与Sum、SAMPLE_NO为空的分段不参与Count；抽查若干组合，SUM_THICK_M等于该组合非空THICK_M之和，COUNT_SAMPLE_NO等于非空SAMPLE_NO的个数；确认输出无空几何。交付汇总面要素类、字段清单和抽查核对记录。",
+    "explanation": "检核：确认每个HOLE_ID与LITH_NAME组合仅有一条记录；确认统计字段名为SUM_THICK_M和COUNT_SAMPLE_NO；确认THICK_M为空的分段不参与Sum、SAMPLE_NO为空的分段不参与Count；抽查若干组合，SUM_THICK_M等于该组合非空THICK_M之和，COUNT_SAMPLE_NO等于非空SAMPLE_NO的个数；确认输出无空几何。\n交付汇总面要素类、字段清单和抽查核对记录。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Dissolve",
+        "section": "官方页面正文检索“The attributes of the features that are aggregated by this tool can be”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/dissolve.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Dissolve",
+        "section": "官方页面正文检索“Null values are excluded from all statistical calculations.”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/dissolve.htm"
+      }
+    ],
+    "knowledge_point": "Dissolve按钻孔与岩性名称聚合分段并分别汇总厚度和样品编号计数"
+  },
+  {
+    "id": "NTT-2-1-0025",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某矿区开展钻孔控制范围外岩性界线剔除，需用ArcGIS Pro 3.4 Clip按钻孔控制范围裁剪岩性界线并保持界线长度属性一致。题设项目条件：输入为同一投影坐标系（单位米）的岩性界线线要素类（字段LINE_ID界线编号、LITH_CODE岩性代码、LENGTH_M界线长度，单位米；LENGTH_M与几何长度口径一致）和钻孔控制范围面要素类（字段ZONE_ID范围编号、ZONE_NAME范围名称，范围面互不重叠）。要求输出文件地理数据库要素类，保留输入属性，仅保留落在控制范围内的界线线段；对被分割的界线按几何分割比例计算LENGTH_M。请给出操作、检核和交付成果。",
+    "answer": "操作方案：1. 在ArcGIS Pro 3.4中确认岩性界线为线要素、钻孔控制范围为面要素，符合线被面裁剪的参数组合。2. 用Make Feature Layer工具将岩性界线要素类创建为图层，在图层属性中对数值字段LENGTH_M勾选Use Ratio Policy；题设直接加载的要素类图层不满足该策略的文档条件。3. 打开Analysis工具箱的Clip工具，Input Features选择该岩性界线图层，Clip Features选择钻孔控制范围面，Output Features指定为文件地理数据库中的新要素类，XY Tolerance保持默认。4. 运行工具，输出要素类包含输入属性及ORIG_FID等标识，仅保留与范围面重叠的线段。5. 检核：逐条核对输出线段位于控制范围内；对每条被分割的输入界线，检查各输出线段LENGTH_M之和与原LENGTH_M一致（按比例分摊）；检查无空值、无范围外残留线段；抽查LITH_CODE与LINE_ID随分割保留。6. 交付裁剪后的岩性界线要素类、检核记录及处理说明。",
+    "explanation": "操作方案：1. 在ArcGIS Pro 3.4中确认岩性界线为线要素、钻孔控制范围为面要素，符合线被面裁剪的参数组合。\n检核：逐条核对输出线段位于控制范围内；对每条被分割的输入界线，检查各输出线段LENGTH_M之和与原LENGTH_M一致（按比例分摊）；检查无空值、无范围外残留线段；抽查LITH_CODE与LINE_ID随分割保留。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Clip",
+        "section": "官方页面正文检索“When the Input Features or Dataset values are lines, the Clip Features”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/clip.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Clip",
+        "section": "官方页面正文检索“However, if the input is a layer or layers created by the Make Feature”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/clip.htm"
+      }
+    ],
+    "knowledge_point": "Clip线被面裁剪及Make Feature Layer后Use Ratio Policy数值属性按比例计算"
+  },
+  {
+    "id": "NTT-2-1-0026",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某矿产地开展钻孔控制单元内部岩性分区邻接关系核查，需用ArcGIS Pro 3.4 Polygon Neighbors统计同一输入要素类内各岩性分区之间的共边、点接触与重叠关系。题设项目条件：输入为同一投影坐标系（单位米）的岩性分区面要素类（字段ZONE_ID分区编号、ZONE_NAME分区名称、LITH_CODE岩性代码）。项目核查记录表明，分区面之间存在共边、点接触，并存在部分分区被另一分区完全包含的重叠情形。要求以该面要素类为Input Features，Report By Fields选ZONE_ID，勾选Include area overlaps和Include both sides of neighbor relationship，Output Linear Units选Meters，Output Area Units选Square Meters，输出文件地理数据库表。请给出操作、检核和交付成果。",
+    "answer": "操作方案：1. 在ArcGIS Pro 3.4中打开Analysis工具箱的Polygon Neighbors工具，确认输入为单一的面要素类。2. Input Features选择岩性分区面要素类；Output Table指定为文件地理数据库中的新表；Report By Fields选择ZONE_ID，使输出按分区编号报告邻接关系。3. 勾选Include area overlaps以分析重叠及完全包含关系；勾选Include both sides of neighbor relationship使双向关系均写入；Output Linear Units选Meters，Output Area Units选Square Meters；XY Tolerance保持默认。4. 运行工具，输出表包含src_ZONE_ID、nbr_ZONE_ID、AREA、LENGTH、NODE_COUNT等字段。5. 检核：对共边关系检查LENGTH大于0；对点接触检查NODE_COUNT大于0；对完全包含关系检查AREA大于0且LENGTH、NODE_COUNT为0；抽查双向记录成对出现；检查无空值，非邻接要素不写入记录；不将“每个分区至少有一条邻接记录”作为必然检核条件。6. 交付邻接关系表、检核记录及处理说明。",
+    "explanation": "检核：对共边关系检查LENGTH大于0；对点接触检查NODE_COUNT大于0；对完全包含关系检查AREA大于0且LENGTH、NODE_COUNT为0；抽查双向记录成对出现；检查无空值，非邻接要素不写入记录；不将“每个分区至少有一条邻接记录”作为必然检核条件。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Polygon Neighbors",
+        "section": "官方页面正文检索“The tool analyzes polygon contiguity, summarizing the following betwee”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/polygon-neighbors.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Polygon Neighbors",
+        "section": "官方页面正文检索“The Include area overlaps parameter must be checked to obtain records ”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/polygon-neighbors.htm"
+      }
+    ],
+    "knowledge_point": "Polygon Neighbors同一输入面要素类的一阶邻接统计及完全包含关系的面积重叠分析"
+  },
+  {
+    "id": "NTT-2-1-0027",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某矿区开展钻孔控制单元边界拐点提取，用于核对单元边界节点与钻孔位置关系。题设项目条件：输入为同一投影坐标系（单位米）的钻孔控制单元面要素类（字段ZONE_ID单元编号、ZONE_NAME单元名称，含单部件和多部件面）。要求用ArcGIS Pro 3.4 Feature Vertices To Points，以该面要素类为Input Features，Point Type选All vertices，输出文件地理数据库点要素类，保留输入属性并新增ORIG_FID字段；对多部件面，每个部件分别生成其顶点。请给出操作、检核和交付成果。",
+    "answer": "操作方案：1. 在ArcGIS Pro 3.4中打开Data Management工具箱的Feature Vertices To Points工具，确认输入为面要素类，且许可为Advanced（该工具仅Advanced可用）。2. Input Features选择钻孔控制单元面要素类；Output Feature Class指定为文件地理数据库中的新点要素类；Point Type选All vertices，使每个输入顶点生成一个点。3. 运行工具，输出点要素类将保留输入属性并新增ORIG_FID字段，记录输入要素ID；多部件面的每个部件分别按其顶点生成点。4. 检核：抽查若干单部件面，确认输出点数等于其顶点数；抽查多部件面，确认各部件顶点均生成点且ORIG_FID一致；检查点坐标与对应面顶点坐标一致；检查无空值及属性ZONE_ID、ZONE_NAME随点保留。5. 交付顶点提取点要素类、检核记录及处理说明。",
+    "explanation": "检核：抽查若干单部件面，确认输出点数等于其顶点数；抽查多部件面，确认各部件顶点均生成点且ORIG_FID一致；检查点坐标与对应面顶点坐标一致；检查无空值及属性ZONE_ID、ZONE_NAME随点保留。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Feature Vertices To Points",
+        "section": "官方页面正文检索“A new field, ORIG_FID, will be added to the output feature class and s”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/feature-vertices-to-points.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Feature Vertices To Points",
+        "section": "官方页面正文检索“For multipart lines or polygons, each part will be treated as a line. ”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/feature-vertices-to-points.htm"
+      }
+    ],
+    "knowledge_point": "Feature Vertices To Points提取面全部顶点及多部件面逐部件处理"
+  },
+  {
+    "id": "NTT-2-1-0028",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某矿区开展断层带岩性取样横切线布设，需用ArcGIS Pro 3.4 Generate Transects Along Lines沿断层线生成垂直横切线，并解决多部件断层线属性关联问题。题设项目条件：输入为同一投影坐标系（单位米，适合局部距离测量）的断层线要素类（字段FAULT_ID断层编号、FAULT_NAME断层名称、PART_NO部件序号），含单部件线和多部件线。要求Distance Between Transects设为题设项目参数150米，Transect Length设为题设项目参数80米，勾选Generate transects at line start and end，输出垂直于断层线的取样横切线要素类。请给出操作、检核和交付成果，并说明如何保证多部件断层线上生成的横切线能正确关联到对应断层属性。",
+    "answer": "操作方案：1. 在ArcGIS Pro 3.4中打开Data Management工具箱的Generate Transects Along Lines工具，确认输入断层线要素类使用适合局部距离测量的投影坐标系（单位米），并检查单部件与多部件线均有效。2. Input Features选择断层线要素类；Output Feature Class指定为文件地理数据库中的新横切线要素类；Distance Between Transects设为150 Meters；Transect Length设为80 Meters（总长，断层线每侧各40米）；勾选Generate transects at line start and end。3. 运行工具，输出横切线仅含ORIG_FID字段，该字段记录生成横切线的输入断层线要素Object ID。4. 使用Add Join或Join Field，以ORIG_FID关联断层线的FAULT_ID、FAULT_NAME、PART_NO属性到横切线；对多部件线，同一输入要素的各部件横切线共享同一ORIG_FID，关联后应获得相同断层属性，并用PART_NO区分部件。5. 检核：抽查横切线是否垂直于对应断层线；确认每条横切线总长为80米且断层线两侧各约40米；确认断层线起点和终点处已生成横切线；检查横切线间距约150米；检查关联后FAULT_ID、FAULT_NAME无空值，多部件线各部件横切线属性一致且PART_NO可区分。6. 交付横切线要素类、关联属性后的成果及检核记录。",
+    "explanation": "操作方案：1. 在ArcGIS Pro 3.4中打开Data Management工具箱的Generate Transects Along Lines工具，确认输入断层线要素类使用适合局部距离测量的投影坐标系（单位米），并检查单部件与多部件线均有效。\n检核：抽查横切线是否垂直于对应断层线；确认每条横切线总长为80米且断层线两侧各约40米；确认断层线起点和终点处已生成横切线；检查横切线间距约150米；检查关联后FAULT_ID、FAULT_NAME无空值，多部件线各部件横切线属性一致且PART_NO可区分。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Generate Transects Along Lines",
+        "section": "官方页面正文检索“Checked—Transects will be generated at the start and end of the input ”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/generate-transects-along-lines.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Generate Transects Along Lines",
+        "section": "官方页面正文检索“The output of this tool has only one attribute, ORIG_FID, which stores”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/generate-transects-along-lines.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Generate Transects Along Lines",
+        "section": "官方页面正文检索“This is the overall length of each transect line, not the distance tha”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/generate-transects-along-lines.htm"
+      }
+    ],
+    "knowledge_point": "Generate Transects Along Lines端点生成选项、横切线总长参数及多部件线ORIG_FID属性关联"
+  },
+  {
+    "id": "NTT-2-1-0029",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某矿区开展钻探岩性编录数据核查，需用ArcGIS Pro 3.4 Generate Near Table识别钻孔孔口与岩性界线之间的邻近关系。题设项目条件：输入为同一投影坐标系（单位米，适合距离测量）的钻孔孔口点要素类（字段HOLE_ID钻孔编号、DEPTH_M孔深，单位米）和岩性界线线要素类（字段LITHO_ID界线编号、LITHO_CODE岩性代码）。要求以钻孔孔口点为Input Features、岩性界线为Near Features，Search Radius设为题设项目容差200米，勾选Location和Angle，勾选Find only closest feature，Method选Planar，Distance Unit选Meters，输出独立邻近表。需为每个钻孔列出200米内最近一条岩性界线的距离、最近点坐标和方位角，并检核无200米内界线的钻孔不出现记录。请给出操作、检核和交付成果。",
+    "answer": "参考方案：1. 核对输入：钻孔孔口点与岩性界线位于同一投影坐标系（单位米），确认HOLE_ID、LITHO_ID等字段完整，坐标系适合距离测量。2. 在ArcGIS Pro 3.4中打开Generate Near Table（分析工具），Input Features选钻孔孔口点，Near Features选岩性界线，Output Table指定独立邻近表路径。3. Search Radius填200 Meters；勾选Location以输出FROM_X、FROM_Y、NEAR_X、NEAR_Y；勾选Angle以输出NEAR_ANGLE；勾选Find only closest feature，此时Maximum number of closest matches不生效；Method选Planar，Distance Unit选Meters。4. 运行工具，输出表含IN_FID、NEAR_FID、NEAR_DIST、NEAR_RANK及坐标、方位角字段；因只指定一个Near Features，不生成NEAR_FC字段。5. 检核：用IN_FID连接钻孔、NEAR_FID连接岩性界线，核对每个钻孔最多一条记录且NEAR_DIST不超过200米；NEAR_RANK均为1；无200米内界线的钻孔不出现记录；抽查NEAR_DIST与坐标计算距离一致；Planar下NEAR_ANGLE以正东为0°、正北为90°。6. 交付邻近表及连接后的钻孔—岩性界线对照表。",
+    "explanation": "参考方案：1. 核对输入：钻孔孔口点与岩性界线位于同一投影坐标系（单位米），确认HOLE_ID、LITHO_ID等字段完整，坐标系适合距离测量。\n检核：用IN_FID连接钻孔、NEAR_FID连接岩性界线，核对每个钻孔最多一条记录且NEAR_DIST不超过200米；NEAR_RANK均为1；无200米内界线的钻孔不出现记录；抽查NEAR_DIST与坐标计算距离一致；Planar下NEAR_ANGLE以正东为0°、正北为90°。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Generate Near Table",
+        "section": "官方页面正文检索“Unlike the Near tool, which modifies the input, Generate Near Table wr”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/generate-near-table.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Generate Near Table",
+        "section": "官方页面正文检索“If the Search Radius parameter value is specified and no near feature ”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/generate-near-table.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Generate Near Table",
+        "section": "官方页面正文检索“Checked—Only the closest near feature will be written to the output ta”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/generate-near-table.htm"
+      }
+    ],
+    "knowledge_point": "Generate Near Table仅最近要素模式与搜索半径、坐标方位角字段设置"
+  },
+  {
+    "id": "NTT-2-1-0030",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某矿区开展地质灾害隐患区网格化排查，需用ArcGIS Pro 3.4 Generate Tessellation生成规则六边形网格覆盖隐患区范围。题设项目条件：输入为同一投影坐标系（单位米）的地质灾害隐患区面要素类（字段ZONE_ID隐患区编号、ZONE_NAME隐患区名称），其范围为网格Extent来源。要求以隐患区面要素类范围为Extent，Shape Type选Hexagon，Size按题设项目条件设为边长100米的六边形面积（即25980.76211353316 Square Meters），Spatial Reference与隐患区面一致，输出独立网格面要素类。需检核网格完整覆盖隐患区范围、GRID_ID唯一且可按行列查询。请给出操作、检核和交付成果。",
+    "answer": "参考方案：1. 核对输入：隐患区面要素类位于同一投影坐标系（单位米），确认ZONE_ID、ZONE_NAME字段完整，并记录其范围作为Extent。2. 在ArcGIS Pro 3.4中打开Generate Tessellation（数据管理工具），Output Feature Class指定独立网格面要素类路径。3. Extent选择隐患区面要素类的范围（Extent of a Layer，All Features）；Shape Type选Hexagon；Size填25980.76211353316 Square Meters（对应边长100米的六边形面积，按文档公式由边长平方乘3再乘根号3除以2计算）；Spatial Reference设为与隐患区面一致的投影坐标系。4. 运行工具，输出网格面要素类含GRID_ID字段；按文档，非H3六边形的GRID_ID为A-1、A-2、B-1、B-2等唯一编号，可按行列用Select Layer By Attribute查询（如GRID_ID like 'A-%'）。5. 检核：网格范围应完整覆盖隐患区面范围，且按文档网格会刻意超出输入范围以避免缝隙；GRID_ID无重复；抽查若干六边形边长约100米、面积约25980.76平方米；用Select Layer By Location确认隐患区面均被网格覆盖。6. 交付网格面要素类及覆盖检核记录。",
+    "explanation": "参考方案：1. 核对输入：隐患区面要素类位于同一投影坐标系（单位米），确认ZONE_ID、ZONE_NAME字段完整，并记录其范围作为Extent。\n检核：网格范围应完整覆盖隐患区面范围，且按文档网格会刻意超出输入范围以避免缝隙；GRID_ID无重复；抽查若干六边形边长约100米、面积约25980.76平方米；用Select Layer By Location确认隐患区面均被网格覆盖。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Generate Tessellation",
+        "section": "官方页面正文检索“Generates a tessellated grid of regular polygon features to cover a gi”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/generatetesellation.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Generate Tessellation",
+        "section": "官方页面正文检索“To ensure that the entire input extent is covered by the tessellated g”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/generatetesellation.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Generate Tessellation",
+        "section": "官方页面正文检索“To generate hexagons with a side length of 100 meters, specify the Siz”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/generatetesellation.htm"
+      }
+    ],
+    "knowledge_point": "Generate Tessellation六边形网格Extent、Size面积换算与GRID_ID行列编号"
+  },
+  {
+    "id": "NTT-2-1-0031",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某矿区开展钻孔孔口点数据整理，需用ArcGIS Pro 3.4 Multipart To Singlepart将多部件钻孔点要素拆分为单点要素，并保留原钻孔属性。题设项目条件：输入为同一投影坐标系（单位米）的钻孔孔口点要素类，字段HOLE_ID（钻孔编号）、LITHO（岩性代码）、DEPTH_M（孔深，单位米），部分钻孔孔口为多部件点（multipoint）。要求以该点要素类为Input Features，输出独立单点要素类；检核输出保留全部输入属性、新增ORIG_FID字段记录原要素ID、多部件点被拆分为独立点要素且原单部件点不受影响，并确认输出要素类型由multipoint变为point。请给出操作、检核和交付成果。",
+    "answer": "参考方案：1. 核对输入：确认钻孔孔口点要素类位于同一投影坐标系（单位米），HOLE_ID、LITHO、DEPTH_M字段完整，统计输入要素总数，并确认部分要素几何类型为multipoint。2. 在ArcGIS Pro 3.4中打开Multipart To Singlepart（数据管理工具），Input Features选钻孔孔口点要素类，Output Feature Class指定独立单点要素类路径。3. 运行工具：按文档，输出要素类保留输入全部属性，并新增ORIG_FID字段，其值设为对应输入要素的ID；每个多部件要素的各部分被分离为独立要素，原单部件要素不受影响；输入为multipoint时，输出要素类类型为point。4. 检核：输出要素类型为point；输出要素总数不小于输入总数；按ORIG_FID分组，出现多条记录的ORIG_FID即对应被拆分的多部件点；抽查被拆分要素的各点属性与输入一致，单部件点的ORIG_FID与输入ID一一对应。5. 如需按ORIG_FID重新合并回多部件，可按文档用Dissolve工具以ORIG_FID为公共字段。6. 交付单点要素类及多部件拆分对照记录。",
+    "explanation": "参考方案：1. 核对输入：确认钻孔孔口点要素类位于同一投影坐标系（单位米），HOLE_ID、LITHO、DEPTH_M字段完整，统计输入要素总数，并确认部分要素几何类型为multipoint。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Multipart To Singlepart",
+        "section": "官方页面正文检索“Creates a feature class of singlepart features by separating multipart”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/multipart-to-singlepart.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Multipart To Singlepart",
+        "section": "官方页面正文检索“The attributes of the input features will be maintained in the output ”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/multipart-to-singlepart.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Multipart To Singlepart",
+        "section": "官方页面正文检索“If the input features are of type multipoint, the output feature class”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/multipart-to-singlepart.htm"
+      }
+    ],
+    "knowledge_point": "Multipart To Singlepart对multipoint输入的类型转换、属性保留与ORIG_FID拆分检核"
+  },
+  {
+    "id": "NTT-2-1-0032",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某矿区开展钻孔岩性与断层影响组合分析，需用ArcGIS Pro 3.4 Combine将两幅整数栅格组合为唯一组合值栅格。题设项目条件：输入为同一范围、同一像元大小的整数栅格：岩性类型栅格LITHO_RASTER（像元值1—5代表岩性代码）和断层影响栅格FAULT_RASTER（像元值1—3代表断层影响等级）；两栅格名称不同，但名称过长且含数据库不支持的字符，且两栅格名称截断后可能相同。要求以两栅格为Input rasters，输出整数型组合栅格及其属性表。请给出操作、检核和交付成果。",
+    "answer": "参考方案：1. 核对输入：LITHO_RASTER与FAULT_RASTER范围、像元大小一致，均为整数栅格，确认像元值含义；如为多波段栅格，按文档需先用Composite Bands提取所需波段。2. 在ArcGIS Pro 3.4中打开Combine（Spatial Analyst工具，需Spatial Analyst许可），Input rasters依次添加LITHO_RASTER、FAULT_RASTER，输出组合栅格路径。3. 运行工具，输出整数型组合栅格及属性表（RAT）；按文档，每个输入栅格在属性表中对应一个字段，字段顺序与输入顺序一致；字段名基于栅格数据集名称，过长会截断，特殊字符替换为下划线；若截断后字段名重复，后续字段名通过给栅格名加索引使其唯一。4. 检核：输出栅格为整数类型；属性表中每个唯一组合值对应一条记录；两输入字段分别记录岩性代码与断层影响等级；抽查若干像元，其组合值在属性表中能对应到正确的岩性—断层影响等级组合；确认无重复组合记录。5. 交付组合栅格及属性表，并附组合值—岩性—断层影响等级对照说明。",
+    "explanation": "参考方案：1. 核对输入：LITHO_RASTER与FAULT_RASTER范围、像元大小一致，均为整数栅格，确认像元值含义；如为多波段栅格，按文档需先用Composite Bands提取所需波段。\n运行工具，输出整数型组合栅格及属性表（RAT）；按文档，每个输入栅格在属性表中对应一个字段，字段顺序与输入顺序一致；字段名基于栅格数据集名称，过长会截断，特殊字符替换为下划线；若截断后字段名重复，后续字段名通过给栅格名加索引使其唯一。\n检核：输出栅格为整数类型；属性表中每个唯一组合值对应一条记录；两输入字段分别记录岩性代码与断层影响等级；抽查若干像元，其组合值在属性表中能对应到正确的岩性—断层影响等级组合；确认无重复组合记录。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Combine",
+        "section": "官方页面正文检索“Combines multiple rasters so that a unique output value is assigned to”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/spatial-analyst/combine.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Combine",
+        "section": "官方页面正文检索“Each raster input is represented by a field in the output raster attri”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/spatial-analyst/combine.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Combine",
+        "section": "官方页面正文检索“The field name in the output RAT is based on the raster dataset name. ”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/spatial-analyst/combine.htm"
+      }
+    ],
+    "knowledge_point": "Combine多整数栅格组合、输出属性表字段顺序与字段名截断及重复处理"
+  },
+  {
+    "id": "NTT-2-1-0033",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某矿区开展钻孔揭露岩性面积统计，需用ArcGIS Pro 3.4 Tabulate Area计算各钻孔控制区内不同岩性类型的面积，并按“分区—岩性”逐行输出。题设项目条件：输入为同一投影坐标系（单位米）的钻孔控制区面要素类（字段ZONE_ID控制区编号、ZONE_NAME控制区名称，控制区面互不重叠）和岩性类型整数栅格LITHO_RASTER（字段VALUE，取值1—5代表不同岩性代码）。要求以钻孔控制区面要素类为Input raster or feature zone data、Zone field选ZONE_ID，以LITHO_RASTER为Input raster or feature class data、Class field选VALUE，Processing cell size按题设设为10米，勾选Classes as rows in output table，输出交叉统计表。请给出操作、检核和交付成果。",
+    "answer": "1. 输入检查：确认钻孔控制区面与岩性栅格处于同一投影坐标系（单位米），控制区面互不重叠；检查ZONE_ID和VALUE字段存在且类型符合要求，确认具备Spatial Analyst许可。2. 打开ArcGIS Pro 3.4的Tabulate Area工具，Input raster or feature zone data选择钻孔控制区面要素类，Zone field选ZONE_ID；Input raster or feature class data选择LITHO_RASTER，Class field选VALUE。3. Processing cell size按题设输入10（米），并确认输出坐标系与输入一致。4. 勾选Classes as rows in output table，使输出表按“分区—岩性”逐行记录；Output table指定为地理数据库表。5. 运行工具生成交叉统计表。6. 检核：表中每个控制区与每个岩性类型的组合各占一条记录，字段包含分区标识、岩性标识、计数和面积；按控制区汇总各岩性面积并与控制区面积对应；检查无空值、无遗漏控制区。7. 交付交叉统计表及检核记录，说明处理单元大小按题设设定。",
+    "explanation": "输入检查：确认钻孔控制区面与岩性栅格处于同一投影坐标系（单位米），控制区面互不重叠；检查ZONE_ID和VALUE字段存在且类型符合要求，确认具备Spatial Analyst许可。\n检核：表中每个控制区与每个岩性类型的组合各占一条记录，字段包含分区标识、岩性标识、计数和面积；按控制区汇总各岩性面积并与控制区面积对应；检查无空值、无遗漏控制区。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Tabulate Area",
+        "section": "官方页面正文检索“When the Classes as rows in output table parameter is checked (CLASSES”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/spatial-analyst/tabulate-area.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Tabulate Area",
+        "section": "官方页面正文检索“There will be a record for each unique value of the zone dataset that ”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/spatial-analyst/tabulate-area.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Tabulate Area",
+        "section": "官方页面正文检索“There will be individual fields that identify the zone field, the clas”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/spatial-analyst/tabulate-area.htm"
+      }
+    ],
+    "knowledge_point": "Tabulate Area在Classes as rows模式下按分区—岩性逐行输出面积并核对汇总"
+  },
+  {
+    "id": "NTT-2-1-0034",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某矿区开展断层地表迹线核查，需用ArcGIS Pro 3.4 Points To Line将同一断层上的地表调查点按顺序连成断层迹线。题设项目条件：输入为同一投影坐标系（单位米）的断层调查点要素类，字段POINT_ID调查点编号、FAULT_ID断层编号、SEQ_NO沿断层顺序号、LITHO岩性代码；同一断层点按SEQ_NO升序排列。要求：以调查点为Input Features，Line Field选FAULT_ID，Sort Field选SEQ_NO，Close Line不勾选，Line Construction Method选Construct two-point line，Attribute Source选From start point，Transfer Fields选LITHO；输出断层迹线要素类。请给出操作、检核和交付成果。",
+    "answer": "1. 输入检查：确认断层调查点处于同一投影坐标系（单位米），FAULT_ID、SEQ_NO、LITHO字段存在；检查同一断层内SEQ_NO无重复、点数不少于2，确认具备ArcGIS Pro 3.4所需许可。2. 打开Points To Line工具，Input Features选择断层调查点要素类，Output Feature Class指定断层迹线要素类。3. Line Field选FAULT_ID，使同一断层编号的点参与连线；Sort Field选SEQ_NO，按升序排列点。4. Close Line不勾选，不生成闭合线；Line Construction Method选Construct two-point line，按相邻两点生成线段。5. Attribute Source选From start point，Transfer Fields选LITHO，将每条线段起点属性传递到输出线。6. 运行工具生成断层迹线。7. 检核：每个断层若有n个点，应生成n-1条两两点线段；检查线段端点与调查点对应、起点LITHO属性正确、无闭合附加线段；点数少于2的断层不输出线。8. 交付断层迹线要素类及检核记录。",
+    "explanation": "输入检查：确认断层调查点处于同一投影坐标系（单位米），FAULT_ID、SEQ_NO、LITHO字段存在；检查同一断层内SEQ_NO无重复、点数不少于2，确认具备ArcGIS Pro 3.4所需许可。\n检核：每个断层若有n个点，应生成n-1条两两点线段；检查线段端点与调查点对应、起点LITHO属性正确、无闭合附加线段；点数少于2的断层不输出线。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Points To Line",
+        "section": "官方页面正文检索“Construct two-point line—Five output lines, each between consecutive p”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/points-to-line.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Points To Line",
+        "section": "官方页面正文检索“From start point—Attributes will be transferred from the start point o”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/points-to-line.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Points To Line",
+        "section": "官方页面正文检索“Line features are only written to the output if the line will contain ”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/points-to-line.htm"
+      }
+    ],
+    "knowledge_point": "Points To Line在TWO_POINT构造方式下按断层分组和顺序号生成相邻两点线段并传递起点属性"
+  },
+  {
+    "id": "NTT-2-1-0035",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某矿区开展钻孔孔口点坐标核查，需用ArcGIS Pro 3.4 Calculate Geometry Attributes为钻孔孔口点要素类计算平面坐标字段。题设项目条件：输入为同一投影坐标系（单位米）的钻孔孔口点要素类，字段HOLE_ID钻孔编号、LITHO岩性代码。要求：以孔口点为Input Features，Geometry Attributes新增字段POINT_X计算Point x-coordinate、新增字段POINT_Y计算Point y-coordinate，Coordinate System按题设使用输入要素坐标系，Coordinate Format选Same as input；工具直接更新输入要素类。请给出操作、检核和交付成果。",
+    "answer": "1. 输入检查：确认钻孔孔口点为点要素类，处于同一投影坐标系（单位米），HOLE_ID、LITHO字段存在；确认POINT_X、POINT_Y字段不存在或可新增，并备份原始数据，因该工具会修改输入数据。2. 打开Calculate Geometry Attributes工具，Input Features选择钻孔孔口点要素类。3. 在Geometry Attributes中新增字段POINT_X，属性选择Point x-coordinate；新增字段POINT_Y，属性选择Point y-coordinate。4. Coordinate System按题设使用输入要素坐标系，Coordinate Format选Same as input。5. 运行工具，工具直接更新输入要素类，生成POINT_X、POINT_Y字段。6. 检核：随机抽取若干钻孔，将POINT_X、POINT_Y与原始点坐标核对一致；检查字段类型为双精度、无空值；确认未影响HOLE_ID、LITHO等原有字段。7. 交付更新后的孔口点要素类及检核记录。",
+    "explanation": "输入检查：确认钻孔孔口点为点要素类，处于同一投影坐标系（单位米），HOLE_ID、LITHO字段存在；确认POINT_X、POINT_Y字段不存在或可新增，并备份原始数据，因该工具会修改输入数据。\n检核：随机抽取若干钻孔，将POINT_X、POINT_Y与原始点坐标核对一致；检查字段类型为双精度、无空值；确认未影响HOLE_ID、LITHO等原有字段。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Calculate Geometry Attributes",
+        "section": "官方页面正文检索“This tool modifies the input data. See Tools that modify or update the”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/calculate-geometry-attributes.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Calculate Geometry Attributes",
+        "section": "官方页面正文检索“Point x-coordinate—An attribute will be added to store the x-coordinat”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/calculate-geometry-attributes.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Calculate Geometry Attributes",
+        "section": "官方页面正文检索“Point y-coordinate—An attribute will be added to store the y-coordinat”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/calculate-geometry-attributes.htm"
+      }
+    ],
+    "knowledge_point": "Calculate Geometry Attributes为点要素计算Point x/y坐标并直接更新输入字段"
+  },
+  {
+    "id": "NTT-2-1-0036",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某矿区开展地质灾害隐患区断层线长度统计，需用ArcGIS Pro 3.4 Summarize Within按隐患区汇总断层线要素。题设项目条件：输入为同一投影坐标系（单位米）的隐患区面要素类（字段ZONE_ID隐患区编号、ZONE_NAME隐患区名称，面互不重叠）和断层线要素类（字段FAULT_ID断层编号、FAULT_TYPE断层类型代码、SLIP_M位移量，单位米）。要求：以隐患区面为Input Polygons、断层线为Input Summary Features，不勾选Keep all input polygons（仅保留与至少一条断层线相交或包含断层线的隐患区），勾选Add shape summary attributes，Shape Unit选Meters，Summary Fields对SLIP_M求Sum和Max，Group Field选FAULT_TYPE并输出Output Grouped Table，不勾选Add minority and majority attributes，不勾选Add group percentages；输出为隐患区汇总要素类和分组表。请给出操作、检核和交付成果。",
+    "answer": "1. 输入检查：确认隐患区面与断层线处于同一投影坐标系（单位米），隐患区面互不重叠；检查ZONE_ID、FAULT_TYPE、SLIP_M字段存在且SLIP_M为数值型，确认具备ArcGIS Pro 3.4所需许可。2. 打开Summarize Within工具，Input Polygons选择隐患区面要素类，Input Summary Features选择断层线要素类，Output Feature Class指定隐患区汇总要素类。3. 不勾选Keep all input polygons，使输出仅保留与至少一条断层线相交或包含断层线的隐患区；勾选Add shape summary attributes，Shape Unit选Meters，使输出含各隐患区内断层线总长度（米）。4. Summary Fields对SLIP_M求Sum和Max；Group Field选FAULT_TYPE，Output Grouped Table指定分组表；不勾选Add minority and majority attributes，不勾选Add group percentages。5. 运行工具生成隐患区汇总要素类和分组表。6. 检核：输出要素类仅含与断层线相交或包含断层线的隐患区，并含各隐患区内断层线总长度；分组表按隐患区与断层类型组合列出SLIP_M的Sum和Max；按隐患区核对分组表中断层线条数之和与汇总要素类中的线要素统计对应，检查无空值。7. 交付隐患区汇总要素类、分组表及检核记录。",
+    "explanation": "输入检查：确认隐患区面与断层线处于同一投影坐标系（单位米），隐患区面互不重叠；检查ZONE_ID、FAULT_TYPE、SLIP_M字段存在且SLIP_M为数值型，确认具备ArcGIS Pro 3.4所需许可。\n检核：输出要素类仅含与断层线相交或包含断层线的隐患区，并含各隐患区内断层线总长度；分组表按隐患区与断层类型组合列出SLIP_M的Sum和Max；按隐患区核对分组表中断层线条数之和与汇总要素类中的线要素统计对应，检查无空值。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Summarize Within",
+        "section": "官方页面正文检索“Overlays a polygon layer with another layer to summarize the number of”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/summarize-within.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Summarize Within",
+        "section": "官方页面正文检索“If the input summary features are lines, specify a linear unit.”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/summarize-within.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Summarize Within",
+        "section": "官方页面正文检索“An output table that includes summary fields for each group of summary”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/summarize-within.htm"
+      }
+    ],
+    "knowledge_point": "Summarize Within按隐患区汇总断层线并输出线长度、位移统计和分组表"
+  },
+  {
+    "id": "NTT-2-1-0037",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某矿区开展钻孔岩性分段与断层影响带的空间关联核查，需用ArcGIS Pro 3.4 Spatial Join将钻孔岩性分段面与断层影响带面关联。题设项目条件：输入为同一投影坐标系（单位米）的钻孔岩性分段面要素类（字段SEG_ID分段编号、HOLE_ID钻孔编号、LITHO岩性代码、THICK_M分段厚度，单位米）和断层影响带面要素类（字段FAULT_ID断层编号、FAULT_NAME断层名称、RISK_LEVEL影响等级，取值为“高”“中”“低”）。要求：以岩性分段面为Target Features、断层影响带面为Join Features，Match Option选Intersect，Join Operation选Join one to one，Keep All Target Features勾选，Field Map中保留SEG_ID、HOLE_ID、LITHO、THICK_M、FAULT_ID、FAULT_NAME、RISK_LEVEL，并对RISK_LEVEL设置Concatenate合并规则、分隔符为逗号；输出岩性分段-断层影响带关联面要素类。请给出输入确认、工具参数、结果检核和交付步骤。",
+    "answer": "参考方案：1. 输入确认：核对岩性分段面与断层影响带面均为面要素、处于同一投影坐标系（单位米），字段SEG_ID、HOLE_ID、LITHO、THICK_M及FAULT_ID、FAULT_NAME、RISK_LEVEL完整，几何有效且无空几何。2. 在ArcGIS Pro 3.4中打开Spatial Join工具，Target Features选岩性分段面，Join Features选断层影响带面。3. Join Operation选Join one to one，Keep All Target Features勾选，Match Option选Intersect；Search Radius按题设不设或保持默认，因Intersect不依赖距离容差。4. 在Field Map中保留SEG_ID、HOLE_ID、LITHO、THICK_M、FAULT_ID、FAULT_NAME、RISK_LEVEL；对来自Join Features的RISK_LEVEL设置Concatenate合并规则，分隔符填逗号，其余字段按原值传递。5. Output Feature Class指定为岩性分段-断层影响带关联面要素类。6. 运行后检核：输出保留全部目标分段，Join_Count反映每个分段匹配的断层影响带数；无匹配分段保留且JOIN_FID为-1（Join one to one时JOIN_FID不新增，可用Join_Count=0识别）；同一分段匹配多个影响带时RISK_LEVEL按逗号合并，空值不参与合并。7. 抽样核对若干分段与影响带的相交关系及属性值，确认输出几何与目标一致。8. 将输出要素类及字段说明交付，必要时导出字段映射文件备查。",
+    "explanation": "参考方案：1. 输入确认：核对岩性分段面与断层影响带面均为面要素、处于同一投影坐标系（单位米），字段SEG_ID、HOLE_ID、LITHO、THICK_M及FAULT_ID、FAULT_NAME、RISK_LEVEL完整，几何有效且无空几何。\n抽样核对若干分段与影响带的相交关系及属性值，确认输出几何与目标一致。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Spatial Join",
+        "section": "官方页面正文检索“Joins attributes from one feature to another based on the spatial rela”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/spatial-join.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Spatial Join",
+        "section": "官方页面正文检索“When using the Concatenate action, you can specify a delimiter such as”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/spatial-join.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Spatial Join",
+        "section": "官方页面正文检索“All input target features will be written to the output feature class ”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/spatial-join.htm"
+      }
+    ],
+    "knowledge_point": "Spatial Join在钻孔岩性分段与断层影响带关联中的参数设置与结果检核"
+  },
+  {
+    "id": "NTT-2-1-0038",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某矿区开展钻孔孔口与断层影响范围的空间关系筛查，需从钻孔孔口点中选出位于任一断层影响带面内的孔口。题设项目条件：输入为同一投影坐标系（单位米）的钻孔孔口点要素类（字段HOLE_ID钻孔编号、DEPTH_M孔深米、LITHO岩性代码）和断层影响带面要素类（字段FAULT_ID断层编号、FAULT_NAME断层名称、RISK_LEVEL影响等级）。要求用ArcGIS Pro 3.4 Select Layer By Location，以钻孔孔口点为Input Features、断层影响带面为Selecting Features，Relationship选Within，Selection Type选New selection，不勾选Invert Spatial Relationship；输出选中钻孔孔口图层并导出为要素类，保留HOLE_ID、DEPTH_M、LITHO。请给出操作、检核和交付成果。",
+    "answer": "参考方案：1. 输入确认：核对钻孔孔口点为点要素、断层影响带面为面要素，二者处于同一投影坐标系（单位米），字段HOLE_ID、DEPTH_M、LITHO及FAULT_ID、FAULT_NAME、RISK_LEVEL完整，几何有效。2. 在ArcGIS Pro 3.4中打开Select Layer By Location工具，Input Features选钻孔孔口点图层，Selecting Features选断层影响带面图层。3. Relationship选Within，Selection Type选New selection，Invert Spatial Relationship不勾选；Search Distance不设，因Within不使用距离参数。4. 运行后查看图层选中结果，并在Geoprocessing历史或Get Count中核对选中记录数。5. 检核：位于任一断层影响带面内的孔口应被选中；完全在面边界上的点按Within规则处理，跨边界点不满足Within；若无孔口满足条件，结果为0条选中而非报错。6. 将选中孔口导出为要素类，保留HOLE_ID、DEPTH_M、LITHO字段，必要时清除原选择。7. 抽样核对若干孔口与影响带面的空间关系，确认选中集合与人工判读一致。8. 交付选中孔口要素类及记录数说明。",
+    "explanation": "参考方案：1. 输入确认：核对钻孔孔口点为点要素、断层影响带面为面要素，二者处于同一投影坐标系（单位米），字段HOLE_ID、DEPTH_M、LITHO及FAULT_ID、FAULT_NAME、RISK_LEVEL完整，几何有效。\n检核：位于任一断层影响带面内的孔口应被选中；完全在面边界上的点按Within规则处理，跨边界点不满足Within；若无孔口满足条件，结果为0条选中而非报错。\n抽样核对若干孔口与影响带面的空间关系，确认选中集合与人工判读一致。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Select Layer By Location",
+        "section": "官方页面正文检索“Selects features based on a spatial relationship to features in anothe”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/select-layer-by-location.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Select Layer By Location",
+        "section": "官方页面正文检索“When using this tool, it is a possible and a valid result for none of ”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/select-layer-by-location.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Select Layer By Location",
+        "section": "官方页面正文检索“Within—The features in the input layer will be selected if they are wi”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/select-layer-by-location.htm"
+      }
+    ],
+    "knowledge_point": "Select Layer By Location以Within关系筛选断层影响带内钻孔孔口及零选中处理"
+  },
+  {
+    "id": "NTT-2-1-0039",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某矿区开展钻孔岩性分段与断层影响带的空间叠加分析，需用ArcGIS Pro 3.4 Intersect计算岩性分段面与断层影响带面的几何交集，输出交集面要素类。题设项目条件：输入为同一投影坐标系（单位米）的钻孔岩性分段面要素类（字段SEG_ID分段编号、HOLE_ID钻孔编号、LITHO岩性代码、THICK_M分段厚度，单位米）和断层影响带面要素类（字段FAULT_ID断层编号、FAULT_NAME断层名称、RISK_LEVEL影响等级）。要求：Input Features同时加入两个面要素类，Output Type选Same as input，Attributes To Join选All attributes，XY Tolerance按默认不修改；输出岩性分段-断层影响带交集面要素类。请给出操作、检核和交付成果。",
+    "answer": "参考方案：1. 输入确认：核对岩性分段面与断层影响带面均为简单面要素，处于同一投影坐标系（单位米），字段SEG_ID、HOLE_ID、LITHO、THICK_M及FAULT_ID、FAULT_NAME、RISK_LEVEL完整，几何有效。2. 在ArcGIS Pro 3.4中打开Intersect工具，Input Features中同时加入岩性分段面和断层影响带面两个面要素类。3. Output Type选Same as input（全部输入为面时输出为面）；Attributes To Join选All attributes；XY Tolerance保持默认，不修改。4. Output Feature Class指定为岩性分段-断层影响带交集面要素类。5. 运行后检核：输出仅包含两个输入面重叠的部分，几何类型为面；输出属性同时包含SEG_ID、HOLE_ID、LITHO、THICK_M、FAULT_ID、FAULT_NAME、RISK_LEVEL；无重叠的分段或影响带不产生输出记录。6. 抽样核对若干交集面的位置与面积，确认其位于两输入面共同覆盖范围内；必要时检查输出是否存在多部件要素。7. 将交集面要素类及属性说明交付，保留输入数据不变。",
+    "explanation": "参考方案：1. 输入确认：核对岩性分段面与断层影响带面均为简单面要素，处于同一投影坐标系（单位米），字段SEG_ID、HOLE_ID、LITHO、THICK_M及FAULT_ID、FAULT_NAME、RISK_LEVEL完整，几何有效。\n抽样核对若干交集面的位置与面积，确认其位于两输入面共同覆盖范围内；必要时检查输出是否存在多部件要素。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Intersect",
+        "section": "官方页面正文检索“Computes a geometric intersection of the input features. Features or p”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/intersect.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Intersect",
+        "section": "官方页面正文检索“If all inputs are polygon features, the default output will be polygon”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/intersect.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Intersect",
+        "section": "官方页面正文检索“Attribute values from the input feature classes will be copied to the ”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/intersect.htm"
+      }
+    ],
+    "knowledge_point": "Intersect工具对岩性分段面与断层影响带面求交集的输出类型与属性传递"
+  },
+  {
+    "id": "NTT-2-1-0040",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某矿区开展钻孔岩性分段面与断层影响带面的几何并集分析，需用ArcGIS Pro 3.4 Union输出覆盖两者全部范围的并集面要素类，并识别完全被并集面围合的空白区域。题设项目条件：输入为同一投影坐标系（单位米）的钻孔岩性分段面要素类（字段SEG_ID分段编号、HOLE_ID钻孔编号、LITHO岩性代码、THICK_M分段厚度，单位米）和断层影响带面要素类（字段FAULT_ID断层编号、FAULT_NAME断层名称、RISK_LEVEL影响等级）。要求：Input Features同时加入两个面要素类，Attributes To Join选All attributes，Gaps Allowed不勾选（即允许生成空白区域要素），XY Tolerance按默认不修改；输出岩性分段-断层影响带并集面要素类。请给出操作、检核和交付成果。",
+    "answer": "参考方案：1. 输入确认：核对岩性分段面与断层影响带面均为面要素，处于同一投影坐标系（单位米），字段SEG_ID、HOLE_ID、LITHO、THICK_M及FAULT_ID、FAULT_NAME、RISK_LEVEL完整，几何有效。2. 在ArcGIS Pro 3.4中打开Union工具，Input Features中同时加入岩性分段面和断层影响带面两个面要素类。3. Attributes To Join选All attributes；Gaps Allowed不勾选，使完全被并集面围合的空白区域生成要素；XY Tolerance保持默认，不修改。4. Output Feature Class指定为岩性分段-断层影响带并集面要素类。5. 运行后检核：输出包含两个输入面的全部范围及重叠分割部分；输出中应出现FID_岩性分段面、FID_断层影响带面等FID字段，未与另一输入相交的部分对应FID值为-1；空白区域要素的各输入FID均为-1且无属性值。6. 抽样核对并集面覆盖范围与输入面一致，重叠区被分割为独立要素；必要时用Multipart To Singlepart处理多部件要素。7. 将并集面要素类及FID字段说明交付，保留输入数据不变。",
+    "explanation": "参考方案：1. 输入确认：核对岩性分段面与断层影响带面均为面要素，处于同一投影坐标系（单位米），字段SEG_ID、HOLE_ID、LITHO、THICK_M及FAULT_ID、FAULT_NAME、RISK_LEVEL完整，几何有效。\n抽样核对并集面覆盖范围与输入面一致，重叠区被分割为独立要素；必要时用Multipart To Singlepart处理多部件要素。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Union",
+        "section": "官方页面正文检索“Computes a geometric union of the input features. All features and the”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/union.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Union",
+        "section": "官方页面正文检索“The FID_<name> values will be -1 for any input feature (or any part of”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/union.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Union",
+        "section": "官方页面正文检索“Unchecked—A feature will be created for an area in the output that is ”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/union.htm"
+      }
+    ],
+    "knowledge_point": "Union工具对岩性分段面与断层影响带面的并集处理及Gaps Allowed参数与FID=-1识别"
+  },
+  {
+    "id": "NTT-2-1-0041",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某矿区开展钻孔揭露岩性分区合并，需用ArcGIS Pro 3.4 Dissolve生成按岩性代码汇总的岩性分区面。题设项目条件：输入为同一投影坐标系（单位米）的钻孔揭露岩性分区面要素类，字段LITH_CODE岩性代码、HOLE_ID钻孔编号、THICK_M揭露厚度（单位米）。要求：以LITH_CODE为Dissolve Fields，对THICK_M求Sum和Mean，不勾选Create multipart features，不勾选Unsplit lines；输出为文件地理数据库中的岩性分区汇总面要素类。请给出操作步骤、输出字段核对和交付成果。",
+    "answer": "1. 打开ArcGIS Pro 3.4，在Catalog中确认输入岩性分区面要素类位于文件地理数据库，坐标系为投影坐标系且单位为米；检查LITH_CODE、HOLE_ID、THICK_M字段存在，THICK_M为数值型。\n2. 打开Geoprocessing窗格，搜索并打开Dissolve（Data Management）工具。\n3. 在Input Features中选择岩性分区面要素类；在Output Feature Class中指定文件地理数据库路径及输出名称，例如LITHO_DISSOLVED。\n4. 在Dissolve Fields中选择LITH_CODE，使同一岩性代码的面要素聚合。\n5. 在Statistics Fields中添加THICK_M的Sum和Mean两项统计；不添加其他统计。\n6. 不勾选Create multipart features，使输出按单部件要素生成；Unsplit lines不勾选（该参数仅对线输入适用）。\n7. 运行工具，检查输出要素类字段：应保留LITH_CODE，并出现SUM_THICK_M和MEAN_THICK_M统计字段；统计计算排除空值。\n8. 抽样核对：任选一个LITH_CODE，比较输入中该代码非空THICK_M之和、平均值与输出统计值；检查输出要素数按LITH_CODE唯一值分组，且无多部件要素。\n9. 交付输出岩性分区汇总面要素类、字段核对记录和抽样核对结果。",
+    "explanation": "打开ArcGIS Pro 3.4，在Catalog中确认输入岩性分区面要素类位于文件地理数据库，坐标系为投影坐标系且单位为米；检查LITH_CODE、HOLE_ID、THICK_M字段存在，THICK_M为数值型。\n抽样核对：任选一个LITH_CODE，比较输入中该代码非空THICK_M之和、平均值与输出统计值；检查输出要素数按LITH_CODE唯一值分组，且无多部件要素。\n交付输出岩性分区汇总面要素类、字段核对记录和抽样核对结果。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Dissolve",
+        "section": "官方页面正文检索“The statistic used to summarize attributes is added to the output feat”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/dissolve.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Dissolve",
+        "section": "官方页面正文检索“Null values are excluded from all statistical calculations.”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/dissolve.htm"
+      }
+    ],
+    "knowledge_point": "Dissolve按岩性代码聚合面要素并对揭露厚度求Sum和Mean，输出统计字段命名与单部件控制"
+  },
+  {
+    "id": "NTT-2-1-0042",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某矿区开展钻孔控制区范围内断层线提取，需用ArcGIS Pro 3.4 Clip将断层线裁剪到钻孔控制区面内。题设项目条件：输入为同一投影坐标系（单位米）的断层线要素类（字段FAULT_ID断层编号、FAULT_TYPE断层类型代码）和钻孔控制区面要素类（字段ZONE_ID控制区编号、ZONE_NAME控制区名称，面互不重叠）。要求：以断层线为Input Features or Dataset，以钻孔控制区面为Clip Features，输出为文件地理数据库中的断层线裁剪要素类；不修改XY Tolerance。请给出操作步骤、属性与几何检核和交付成果。",
+    "answer": "1. 打开ArcGIS Pro 3.4，在Catalog中确认断层线要素类和钻孔控制区面要素类位于同一投影坐标系（单位米）的文件地理数据库；检查FAULT_ID、FAULT_TYPE、ZONE_ID、ZONE_NAME字段存在。\n2. 打开Geoprocessing窗格，搜索并打开Clip（Analysis）工具。\n3. 在Input Features or Dataset中选择断层线要素类；在Clip Features中选择钻孔控制区面要素类。\n4. 在Output Features or Dataset中指定文件地理数据库路径及输出名称，例如FAULT_CLIPPED。\n5. XY Tolerance保持默认，不修改该参数；Linear Unit按工具界面默认处理。\n6. 运行工具。由于输入为线、裁剪要素为面，输出为落在控制区面内的断层线段，输入属性FAULT_ID、FAULT_TYPE应复制到输出。\n7. 检核：确认输出要素类为线要素类，属性字段包含FAULT_ID和FAULT_TYPE；抽查若干输出线段，确认其几何位于钻孔控制区面范围内；与输入断层线比较，确认控制区外的线段未保留。\n8. 交付输出断层线裁剪要素类、字段核对记录和几何抽查结果。",
+    "explanation": "打开ArcGIS Pro 3.4，在Catalog中确认断层线要素类和钻孔控制区面要素类位于同一投影坐标系（单位米）的文件地理数据库；检查FAULT_ID、FAULT_TYPE、ZONE_ID、ZONE_NAME字段存在。\n检核：确认输出要素类为线要素类，属性字段包含FAULT_ID和FAULT_TYPE；抽查若干输出线段，确认其几何位于钻孔控制区面范围内；与输入断层线比较，确认控制区外的线段未保留。\n交付输出断层线裁剪要素类、字段核对记录和几何抽查结果。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Clip",
+        "section": "官方页面正文检索“When the Input Features or Dataset values are lines, the Clip Features”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/clip.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Clip",
+        "section": "官方页面正文检索“Attribute values from the input feature classes will be copied to the ”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/clip.htm"
+      }
+    ],
+    "knowledge_point": "Clip以面裁剪线要素提取控制区内断层线段，输出保留输入属性并保持默认XY Tolerance"
+  },
+  {
+    "id": "NTT-2-1-0043",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某矿区开展钻孔控制单元与岩性分区之间的邻接关系核查，需用ArcGIS Pro 3.4 Polygon Neighbors按钻孔编号和岩性分区编号汇总各钻孔控制单元与岩性分区的共边、节点接触及面积重叠关系，并输出双向邻接记录。题设项目条件：输入为同一投影坐标系（单位米）的钻孔控制单元面要素类（字段DRILL_ID钻孔编号、DRILL_NAME钻孔名称）和岩性分区面要素类（字段LITH_ID岩性分区编号、LITH_NAME岩性分区名称）；两套面各自互不重叠，但存在共边、点接触，且部分岩性分区完全包含于钻孔控制单元内。要求以钻孔控制单元面为Input Features，Report By Fields同时选DRILL_ID和LITH_ID，勾选Include area overlaps和Include both sides of neighbor relationship，Output Linear Units选Meters，Output Area Units选Square Meters，输出文件地理数据库表。请给出操作步骤、输出字段核对和交付成果。",
+    "answer": "1. 打开ArcGIS Pro 3.4，在Catalog中确认钻孔控制单元面要素类与岩性分区面要素类位于同一投影坐标系（单位米）的文件地理数据库；检查DRILL_ID、DRILL_NAME、LITH_ID、LITH_NAME字段存在且无空值。\n2. 打开Geoprocessing窗格，搜索并打开Polygon Neighbors（Analysis）工具。\n3. 在Input Features中选择钻孔控制单元面要素类；在Output Table中指定文件地理数据库表路径及名称，例如DRILL_LITH_NEIGHBORS。\n4. 在Report By Fields中同时选择DRILL_ID和LITH_ID，使输出按钻孔编号与岩性分区编号共同标识源多边形和邻接多边形。\n5. 勾选Include area overlaps，以分析面积重叠关系并输出完全包含于钻孔控制单元内的岩性分区记录；勾选Include both sides of neighbor relationship，输出双向邻接记录。\n6. Output Linear Units选择Meters；Output Area Units选择Square Meters；XY Tolerance保持默认。\n7. 运行工具。检查输出表字段：应包含src_DRILL_ID、nbr_DRILL_ID、src_LITH_ID、nbr_LITH_ID、AREA、LENGTH、NODE_COUNT；确认存在完全包含关系对应的记录，且邻接关系成对出现。\n8. 抽样核对：任选一对共边的钻孔控制单元与岩性分区，比较输出LENGTH与共边长度；任选一对点接触的面，核对NODE_COUNT；任选一对完全包含关系，核对AREA与重叠面积；确认同一邻接对存在源与邻接互换的两条记录。\n9. 交付输出邻接关系表、字段核对记录和抽样核对结果。",
+    "explanation": "打开ArcGIS Pro 3.4，在Catalog中确认钻孔控制单元面要素类与岩性分区面要素类位于同一投影坐标系（单位米）的文件地理数据库；检查DRILL_ID、DRILL_NAME、LITH_ID、LITH_NAME字段存在且无空值。\n抽样核对：任选一对共边的钻孔控制单元与岩性分区，比较输出LENGTH与共边长度；任选一对点接触的面，核对NODE_COUNT；任选一对完全包含关系，核对AREA与重叠面积；确认同一邻接对存在源与邻接互换的两条记录。\n交付输出邻接关系表、字段核对记录和抽样核对结果。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Polygon Neighbors",
+        "section": "官方页面正文检索“For each field specified in the Report By Fields parameter, the output”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/polygon-neighbors.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Polygon Neighbors",
+        "section": "官方页面正文检索“The Include area overlaps parameter must be checked to obtain records ”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/polygon-neighbors.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Polygon Neighbors",
+        "section": "官方页面正文检索“To report all contiguity relationships, including reciprocal relations”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/polygon-neighbors.htm"
+      }
+    ],
+    "knowledge_point": "Polygon Neighbors同时勾选面积重叠和双向关系时，按DRILL_ID与LITH_ID报告钻孔控制单元与岩性分区的共边、节点及包含重叠邻接，输出src/nbr成对字段、AREA、LENGTH、NODE_COUNT"
+  },
+  {
+    "id": "NTT-2-1-0044",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某矿区开展断层线端点核查，需用ArcGIS Pro 3.4 Feature Vertices To Points提取断层线的起点和终点。题设项目条件：输入为同一投影坐标系（单位米）的断层线要素类（字段FAULT_ID断层编号、FAULT_TYPE断层类型代码、SLIP_M位移量，单位米）。要求：以断层线为Input Features，Point Type选Both start and end vertex，输出为文件地理数据库中的断层线端点要素类。请给出操作步骤、输出字段核对和交付成果。",
+    "answer": "1. 打开ArcGIS Pro 3.4，在Catalog中确认断层线要素类位于文件地理数据库，坐标系为投影坐标系且单位为米；检查FAULT_ID、FAULT_TYPE、SLIP_M字段存在。\n2. 打开Geoprocessing窗格，搜索并打开Feature Vertices To Points（Data Management）工具。\n3. 在Input Features中选择断层线要素类；在Output Feature Class中指定文件地理数据库路径及输出名称，例如FAULT_ENDPOINTS。\n4. 在Point Type中选择Both start and end vertex，使每条断层线生成起点和终点两个点。\n5. 运行工具。检查输出点要素类：输入属性FAULT_ID、FAULT_TYPE、SLIP_M应保留，并新增ORIG_FID字段记录输入要素ID。\n6. 抽样核对：任选一条断层线，确认输出中对应两个端点，分别位于该线起点和终点；检查ORIG_FID与输入要素ID对应。\n7. 交付输出断层线端点要素类、字段核对记录和抽样核对结果。",
+    "explanation": "打开ArcGIS Pro 3.4，在Catalog中确认断层线要素类位于文件地理数据库，坐标系为投影坐标系且单位为米；检查FAULT_ID、FAULT_TYPE、SLIP_M字段存在。\n抽样核对：任选一条断层线，确认输出中对应两个端点，分别位于该线起点和终点；检查ORIG_FID与输入要素ID对应。\n交付输出断层线端点要素类、字段核对记录和抽样核对结果。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Feature Vertices To Points",
+        "section": "官方页面正文检索“The attributes of the input features will be maintained in the output ”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/feature-vertices-to-points.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Feature Vertices To Points",
+        "section": "官方页面正文检索“Both start and end vertex—Two points will be created, one at the start”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/feature-vertices-to-points.htm"
+      }
+    ],
+    "knowledge_point": "Feature Vertices To Points以Both start and end vertex提取断层线起点和终点，输出保留输入属性并新增ORIG_FID"
+  },
+  {
+    "id": "NTT-2-1-0046",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某矿区开展钻孔与多条断层邻近关系核查，需用ArcGIS Pro 3.4 Generate Near Table计算每个钻孔到候选断层的距离、最近位置坐标和方向角，并保留每个钻孔最近的3条断层记录。题设项目条件：输入为同一投影坐标系（单位米）的钻孔孔口点要素类（字段HOLE_ID钻孔编号、LITHO岩性代码）和两条断层线要素类（字段FAULT_ID断层编号、FAULT_NAME断层名称）。要求：以钻孔孔口点为Input Features，以两条断层线为Near Features，Search Radius设为题设项目参数800米，勾选Location和Angle，Find only closest feature不勾选，Maximum number of closest matches设为3，Method选Planar，Distance Unit选Meters，输出独立邻近表。请给出操作、检核和交付成果。",
+    "answer": "操作方案：1. 在ArcGIS Pro 3.4确认钻孔孔口点和两条断层线位于同一适合距离测量的投影坐标系（单位米），检查钻孔点为点要素、断层为线要素。2. 打开Generate Near Table工具，Input Features选钻孔孔口点，Near Features同时选两条断层线，Output Table指定输出路径和名称。3. Search Radius设为“800 Meters”；勾选Location和Angle；Find only closest feature不勾选；Maximum number of closest matches设为3；Method选Planar；Distance Unit选Meters。4. 运行工具，生成独立邻近表。5. 检核：确认输出表含IN_FID、NEAR_FID、NEAR_DIST、NEAR_RANK、NEAR_FC，以及勾选Location后的FROM_X、FROM_Y、NEAR_X、NEAR_Y和勾选Angle后的NEAR_ANGLE；每个钻孔最多3条记录，NEAR_RANK按距离由近到远为1、2、3；NEAR_DIST不超过800米；NEAR_FC记录来源断层要素类路径；无候选断层的钻孔无记录。6. 可用IN_FID关联钻孔、NEAR_FID关联断层以核对编号。7. 交付邻近表及检核记录。",
+    "explanation": "操作方案：1. 在ArcGIS Pro 3.4确认钻孔孔口点和两条断层线位于同一适合距离测量的投影坐标系（单位米），检查钻孔点为点要素、断层为线要素。\n可用IN_FID关联钻孔、NEAR_FID关联断层以核对编号。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Generate Near Table",
+        "section": "官方页面正文检索“Unlike the Near tool, which modifies the input, Generate Near Table wr”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/generate-near-table.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Generate Near Table",
+        "section": "官方页面正文检索“NEAR_FC—The catalog path to the feature class that contains the near f”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/generate-near-table.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Generate Near Table",
+        "section": "官方页面正文检索“If the Search Radius parameter value is specified and no near feature ”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/generate-near-table.htm"
+      }
+    ],
+    "knowledge_point": "Generate Near Table的多候选、多近邻图层NEAR_FC字段、搜索半径、位置与角度字段及平面距离单位"
+  },
+  {
+    "id": "NTT-2-1-0047",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某矿区开展岩性分区调查单元布设，需用ArcGIS Pro 3.4 Generate Tessellation生成覆盖调查区范围的规则三角网格。题设项目条件：调查区面要素类位于同一投影坐标系（单位米），要求以调查区要素类的全部要素范围作为Extent，Shape Type选Triangle，Size按题设项目参数设为4330.127018922193平方米（对应边长100米的等边三角形），Spatial Reference使用输入范围坐标系，输出网格要素类。请给出操作、检核和交付成果。",
+    "answer": "操作方案：1. 在ArcGIS Pro 3.4确认调查区面要素类位于投影坐标系（单位米），检查其要素范围。2. 打开Generate Tessellation工具，Output Feature Class指定输出路径和名称。3. Extent选择调查区要素类的Extent of a Layer（All Features），使网格覆盖全部调查区范围。4. Shape Type选Triangle；Size设为“4330.127018922193 Square Meters”；Spatial Reference使用输入范围坐标系。5. 运行工具，生成规则等边三角形网格要素类。6. 检核：确认输出含GRID_ID字段且每个网格唯一；网格整体覆盖调查区范围，边界处网格可超出输入范围；抽查三角形边长约100米、为等边三角形；确认输出坐标系与输入范围一致。7. 如需仅保留与调查区相交的网格，可用Select Layer By Location选择与调查区相交的输出网格，再用Copy Features复制为新要素类。8. 交付网格要素类（及可选相交网格子集）和检核记录。",
+    "explanation": "操作方案：1. 在ArcGIS Pro 3.4确认调查区面要素类位于投影坐标系（单位米），检查其要素范围。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Generate Tessellation",
+        "section": "官方页面正文检索“To ensure that the entire input extent is covered by the tessellated g”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/generatetesellation.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Generate Tessellation",
+        "section": "官方页面正文检索“The GRID_ID field will be added to the output.”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/generatetesellation.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Generate Tessellation",
+        "section": "官方页面正文检索“To generate triangles with a side length of 100 meters, specify the Si”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/generatetesellation.htm"
+      }
+    ],
+    "knowledge_point": "Generate Tessellation的三角形Size面积参数、范围覆盖与GRID_ID"
+  },
+  {
+    "id": "NTT-2-1-0048",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某矿区开展地质灾害隐患区多部件面拆分处理，需用ArcGIS Pro 3.4 Multipart To Singlepart把隐患区面要素类中的多部件面拆分为单部件面，便于逐个隐患区独立核查。题设项目条件：输入为同一投影坐标系（单位米）的隐患区面要素类（字段ZONE_ID隐患区编号、ZONE_NAME隐患区名称、HAZARD_TYPE隐患类型），部分隐患区记录由多个不相连面部件组成。要求：以隐患区面要素类为Input Features，输出单部件面要素类；保留输入属性并新增ORIG_FID字段记录原要素ID。请给出操作、检核和交付成果。",
+    "answer": "操作方案：1. 在ArcGIS Pro 3.4确认隐患区面要素类为面要素，检查ZONE_ID、ZONE_NAME、HAZARD_TYPE字段及多部件情况。2. 打开Multipart To Singlepart工具，Input Features选隐患区面要素类，Output Feature Class指定输出路径和名称。3. 运行工具，生成单部件面要素类。4. 检核：确认输出要素类型仍为面；输入属性ZONE_ID、ZONE_NAME、HAZARD_TYPE在输出中保留；新增ORIG_FID字段记录原要素ID；每个多部件输入的每个部件在输出中成为独立要素，原本单部件要素不受影响；可按ORIG_FID统计输出要素数，超过1的对应原多部件要素。5. 如需按ORIG_FID恢复多部件，可用Dissolve工具基于ORIG_FID合并。6. 交付单部件面要素类及检核记录。",
+    "explanation": "操作方案：1. 在ArcGIS Pro 3.4确认隐患区面要素类为面要素，检查ZONE_ID、ZONE_NAME、HAZARD_TYPE字段及多部件情况。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Multipart To Singlepart",
+        "section": "官方页面正文检索“The attributes of the input features will be maintained in the output ”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/multipart-to-singlepart.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Multipart To Singlepart",
+        "section": "官方页面正文检索“Each part of a multipart feature will be separated into individual fea”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/multipart-to-singlepart.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Multipart To Singlepart",
+        "section": "官方页面正文检索“To reconstruct multipart features from singlepart features based on a ”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/multipart-to-singlepart.htm"
+      }
+    ],
+    "knowledge_point": "Multipart To Singlepart的部件拆分、属性保留与ORIG_FID"
+  },
+  {
+    "id": "NTT-2-1-0049",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某矿区开展岩性与地质灾害易发程度叠加分区，需用ArcGIS Pro 3.4 Combine生成组合类型栅格并统计各组合类型面积。题设项目条件：输入为同一投影坐标系（单位米）、像元大小均为10米且栅格范围一致的整数栅格LITHO_RASTER（VALUE取值1—5代表岩性代码）和HAZARD_RASTER（VALUE取值1—3代表地质灾害易发程度代码）；要求输出组合类型整数栅格及带属性表的组合结果，并按组合类型统计面积。请给出操作、检核和交付成果。",
+    "answer": "参考方案：1.确认已启用Spatial Analyst许可，两个输入栅格均为整数型、像元大小10米、范围与投影坐标系一致，无NoData参与统计的区域另行标记。2.打开Spatial Analyst工具中的Combine（Combine工具），在Input rasters参数中按顺序加入LITHO_RASTER和HAZARD_RASTER，输出栅格命名为COMBINE_LITHO_HAZARD。3.设置输出坐标系与输入一致，Cell Size按题设保持10米，Extent与Snap Raster按输入栅格范围设置，避免重采样造成组合像元错位。4.运行Combine，得到整数型组合栅格；检查其属性表（RAT）中每个输入栅格对应一个字段，字段顺序与输入顺序一致，字段名由栅格数据集名称派生。5.在组合栅格属性表中核对每个唯一组合值对应唯一的LITHO_RASTER值与HAZARD_RASTER值组合，检查组合值数量不超过两输入不同取值数的乘积，且无重复组合。6.按组合值统计像元数，结合题设10米像元面积换算各组合类型面积（单位平方米），形成组合类型—岩性代码—易发程度代码—像元数—面积统计表。7.抽样核对若干组合像元：在原两输入栅格同一位置读取值，与组合栅格属性表对应记录一致；检查输出栅格为整数型、范围与输入一致。8.交付组合栅格COMBINE_LITHO_HAZARD、组合类型面积统计表及检核记录。",
+    "explanation": "设置输出坐标系与输入一致，Cell Size按题设保持10米，Extent与Snap Raster按输入栅格范围设置，避免重采样造成组合像元错位。\n在组合栅格属性表中核对每个唯一组合值对应唯一的LITHO_RASTER值与HAZARD_RASTER值组合，检查组合值数量不超过两输入不同取值数的乘积，且无重复组合。\n抽样核对若干组合像元：在原两输入栅格同一位置读取值，与组合栅格属性表对应记录一致；检查输出栅格为整数型、范围与输入一致。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Combine",
+        "section": "官方页面正文检索“Combines multiple rasters so that a unique output value is assigned to”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/spatial-analyst/combine.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Combine",
+        "section": "官方页面正文检索“Each raster input is represented by a field in the output raster attri”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/spatial-analyst/combine.htm"
+      }
+    ],
+    "knowledge_point": "Combine工具对多栅格唯一组合赋值及输出属性表字段组织"
+  },
+  {
+    "id": "NTT-2-1-0051",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某矿区开展探槽地表调查点连线核查，需用ArcGIS Pro 3.4 Points To Line将同一探槽上的调查点按顺序连成探槽迹线。题设项目条件：输入为同一投影坐标系（单位米）的探槽调查点要素类，字段POINT_ID调查点编号、TRENCH_ID探槽编号、SEQ_NO沿探槽顺序号、LITHO岩性代码；同一探槽点按SEQ_NO升序排列。要求：以调查点为Input Features，Line Field选TRENCH_ID，Sort Field选SEQ_NO，Close Line不勾选，Line Construction Method选Construct continuous line，Attribute Source选From both start and end points，Transfer Fields选LITHO；输出探槽迹线要素类。请给出操作、检核和交付成果。",
+    "answer": "参考方案：1.检查探槽调查点要素类为点要素，投影坐标系一致（单位米），同一TRENCH_ID下SEQ_NO无重复且可排序；确认每个探槽至少有两个调查点，否则该探槽不会生成线要素。2.打开Data Management工具中的Points To Line（Points To Line工具），Input Features选择探槽调查点要素类，Output Feature Class指定为探槽迹线要素类。3.Line Field选择TRENCH_ID，使同一探槽编号的点单独连线；Sort Field选择SEQ_NO，工具按该字段升序排序。4.Close Line不勾选，Line Construction Method选择Construct continuous line，使同一探槽的点连续连接为一条含多个线段的连续线。5.Attribute Source选择From both start and end points，Transfer Fields选择LITHO，输出线要素将包含以START_和END_为前缀的起终点岩性属性字段。6.运行工具，得到探槽迹线要素类。7.检核：输出线要素数量与具有至少两个调查点的探槽数一致；每条线顶点数与对应探槽调查点数一致，起点和终点分别对应SEQ_NO最小和最大的调查点；抽样核对START_LITHO与END_LITHO与起终点调查点的LITHO值一致；检查无多余闭合线段。8.交付探槽迹线要素类及检核记录。",
+    "explanation": "参考方案：1.检查探槽调查点要素类为点要素，投影坐标系一致（单位米），同一TRENCH_ID下SEQ_NO无重复且可排序；确认每个探槽至少有两个调查点，否则该探槽不会生成线要素。\n检核：输出线要素数量与具有至少两个调查点的探槽数一致；每条线顶点数与对应探槽调查点数一致，起点和终点分别对应SEQ_NO最小和最大的调查点；抽样核对START_LITHO与END_LITHO与起终点调查点的LITHO值一致；检查无多余闭合线段。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Points To Line",
+        "section": "官方页面正文检索“If a field is specified as the Line Field parameter value, line featur”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/points-to-line.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Points To Line",
+        "section": "官方页面正文检索“Construct continuous line—Two output lines, one with two segments and ”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/points-to-line.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Points To Line",
+        "section": "官方页面正文检索“From both start and end points—Attributes will be transferred from the”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/points-to-line.htm"
+      }
+    ],
+    "knowledge_point": "Points To Line按分组字段与排序字段构造连续线并传递起终点属性"
+  },
+  {
+    "id": "NTT-2-1-0052",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某矿区开展滑坡隐患区范围与中心位置核查，需用ArcGIS Pro 3.4 Calculate Geometry Attributes为滑坡隐患区面要素计算面积、周长、质心坐标及内部中心点坐标。题设项目条件：输入为同一投影坐标系（单位米）的滑坡隐患区面要素类，字段ZONE_ID隐患区编号、ZONE_NAME隐患区名称；要求面积单位为公顷、周长单位为米、质心与内部中心点坐标采用输入坐标系，输出更新后的面要素类。请给出操作、检核和交付成果。",
+    "answer": "参考方案：1.确认滑坡隐患区面要素类为面要素且投影坐标系一致（单位米），明确该工具会修改输入数据，先备份原始要素类或另存工作副本。2.打开Data Management工具中的Calculate Geometry Attributes（Calculate Geometry Attributes工具），Input Features选择滑坡隐患区面要素类。3.Geometry Attributes中新增字段并分别指定属性：面积字段AREA_HA选Area，周长字段PERIM_M选Perimeter length，质心坐标字段CENT_X、CENT_Y选Centroid x-coordinate与Centroid y-coordinate，内部中心点坐标字段INSIDE_X、INSIDE_Y选Central point x-coordinate与Central point y-coordinate。4.Area Unit选择Hectares，Length Unit选择Meters，Coordinate System保持输入要素坐标系，Coordinate Format按输入空间参考单位。5.运行工具，更新输入要素类并新增相应数值字段。6.检核：面积、周长、坐标字段均为双精度数值；抽查若干隐患区，面积与按投影坐标平面计算的面积一致，周长与边界长度一致；对质心落在面外的隐患区，核对INSIDE_X、INSIDE_Y对应面内或边界上的中心点，而质心坐标可位于面外；检查无空值。7.交付更新后的滑坡隐患区面要素类、备份原始数据及检核记录。",
+    "explanation": "检核：面积、周长、坐标字段均为双精度数值；抽查若干隐患区，面积与按投影坐标平面计算的面积一致，周长与边界长度一致；对质心落在面外的隐患区，核对INSIDE_X、INSIDE_Y对应面内或边界上的中心点，而质心坐标可位于面外；检查无空值。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Calculate Geometry Attributes",
+        "section": "官方页面正文检索“Adds information to a feature's attribute fields representing the spat”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/calculate-geometry-attributes.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Calculate Geometry Attributes",
+        "section": "官方页面正文检索“Central point x-coordinate—An attribute will be added to store the x-c”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/calculate-geometry-attributes.htm"
+      }
+    ],
+    "knowledge_point": "Calculate Geometry Attributes计算面面积周长及质心与内部中心点坐标"
+  },
+  {
+    "id": "NTT-2-1-0053",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某矿区开展钻孔揭露岩性分段统计，需用ArcGIS Pro 3.4 Summarize Within按钻孔控制区汇总岩性分段面。题设项目条件：输入为同一投影坐标系（单位米）的控制区面要素类（字段ZONE_ID控制区编号、ZONE_NAME控制区名称，控制区面互不重叠）和岩性分段面要素类（字段SEG_ID分段编号、HOLE_ID钻孔编号、LITHO岩性代码、THICK_M分段厚度，单位米）。要求：以控制区面为Input Polygons、岩性分段面为Input Summary Features，勾选Keep all input polygons和Add shape summary attributes，Shape Unit选Square meters，Summary Fields对THICK_M求Sum和Max，Group Field选LITHO并输出Output Grouped Table，勾选Add group percentages，不勾选Add minority and majority attributes；输出为控制区汇总要素类和分组表。请说明输入确认、工具参数、结果检核和交付步骤。",
+    "answer": "操作方案：1. 输入确认：在ArcGIS Pro 3.4中加载控制区面要素类和岩性分段面要素类，确认二者均为同一投影坐标系（单位米）、几何有效，控制区面互不重叠；核对ZONE_ID、ZONE_NAME、SEG_ID、HOLE_ID、LITHO、THICK_M字段存在，THICK_M为数值型，LITHO为分组字段。2. 打开Analysis工具集中的Summarize Within，Input Polygons选控制区面，Input Summary Features选岩性分段面，Output Feature Class命名为控制区岩性汇总。3. 勾选Keep all input polygons，使无分段落入的控制区也保留；勾选Add shape summary attributes，Shape Unit选Square meters。4. 在Summary Fields中添加THICK_M的Sum和Max两个统计类型；Group Field选LITHO，Output Grouped Table指定输出分组表；勾选Add group percentages，不勾选Add minority and majority attributes。5. 运行工具，得到控制区汇总要素类和按控制区—岩性分组的分组表。6. 结果检核：核对汇总要素类记录数与控制区数一致，无分段控制区的统计字段为空或0、分组表无对应组记录；对若干控制区用分段面面积比例核算THICK_M的Sum与Max，分段面跨控制区边界时按面积比例分摊数值，空值不参与统计；核对分组表Join_ID与汇总要素类对应关系及百分比字段。7. 交付控制区汇总要素类、分组表和检核记录。",
+    "explanation": "操作方案：1. 输入确认：在ArcGIS Pro 3.4中加载控制区面要素类和岩性分段面要素类，确认二者均为同一投影坐标系（单位米）、几何有效，控制区面互不重叠；核对ZONE_ID、ZONE_NAME、SEG_ID、HOLE_ID、LITHO、THICK_M字段存在，THICK_M为数值型，LITHO为分组字段。\n结果检核：核对汇总要素类记录数与控制区数一致，无分段控制区的统计字段为空或0、分组表无对应组记录；对若干控制区用分段面面积比例核算THICK_M的Sum与Max，分段面跨控制区边界时按面积比例分摊数值，空值不参与统计；核对分组表Join_ID与汇总要素类对应关系及百分比字段。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Summarize Within",
+        "section": "官方页面正文检索“Polygon summary features are summarized using the areal proportions of”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/summarize-within.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Summarize Within",
+        "section": "官方页面正文检索“Summary fields must be numeric. Text and other attribute field types a”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/summarize-within.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Summarize Within",
+        "section": "官方页面正文检索“When a group field is provided, the Output Grouped Table parameter val”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/summarize-within.htm"
+      }
+    ],
+    "knowledge_point": "Summarize Within对岩性分段面按控制区汇总厚度并按岩性分组输出"
+  },
+  {
+    "id": "NTT-2-1-0054",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某矿区开展钻孔孔口与断层带的空间关联核查，需用ArcGIS Pro 3.4 Spatial Join将钻孔孔口点与断层线关联，并保留每个孔口与每条相交断层的对应关系。题设项目条件：输入为同一投影坐标系（单位米）的钻孔孔口点要素类（字段HOLE_ID钻孔编号、DEPTH_M孔深，单位米）和断层线要素类（字段FAULT_ID断层编号、FAULT_NAME断层名称、FAULT_TYPE断层类型）。要求：以钻孔孔口点为Target Features、断层线为Join Features，Match Option选Intersect，Join Operation选Join one to many，Keep All Target Features勾选，Field Map中保留HOLE_ID、DEPTH_M、FAULT_ID、FAULT_NAME、FAULT_TYPE；输出钻孔-断层关联点要素类。请给出输入确认、工具参数、结果检核和交付步骤。",
+    "answer": "操作方案：1. 输入确认：加载钻孔孔口点要素类和断层线要素类，确认二者为同一投影坐标系（单位米）、几何有效；核对HOLE_ID、DEPTH_M、FAULT_ID、FAULT_NAME、FAULT_TYPE字段存在，DEPTH_M为数值型，FAULT_TYPE为文本型。2. 打开Analysis工具集中的Spatial Join，Target Features选钻孔孔口点，Join Features选断层线，Output Feature Class命名为钻孔断层关联点。3. Match Option选Intersect，Join Operation选Join one to many，勾选Keep All Target Features。按文档，Join one to many下每个目标要素可对应多条匹配记录；全部目标要素写入输出的条件为Join Operation为Join one to one且勾选Keep All Target Features，因此本参数组合下未匹配孔口是否保留需以运行结果核对，不能预先断言全部保留。4. 在Field Map中保留HOLE_ID、DEPTH_M、FAULT_ID、FAULT_NAME、FAULT_TYPE。5. 运行工具，输出关联点要素类，其中新增Join_Count和TARGET_FID字段；Join one to many时另新增JOIN_FID字段。6. 结果检核：核对与多条断层相交的孔口按匹配断层数出现多行，JOIN_FID分别对应各断层；若存在无匹配孔口，其JOIN_FID为-1、Join_Count为0；抽查若干孔口与断层线的空间相交关系。7. 交付关联点要素类和检核记录。",
+    "explanation": "操作方案：1. 输入确认：加载钻孔孔口点要素类和断层线要素类，确认二者为同一投影坐标系（单位米）、几何有效；核对HOLE_ID、DEPTH_M、FAULT_ID、FAULT_NAME、FAULT_TYPE字段存在，DEPTH_M为数值型，FAULT_TYPE为文本型。\n按文档，Join one to many下每个目标要素可对应多条匹配记录；全部目标要素写入输出的条件为Join Operation为Join one to one且勾选Keep All Target Features，因此本参数组合下未匹配孔口是否保留需以运行结果核对，不能预先断言全部保留。\n结果检核：核对与多条断层相交的孔口按匹配断层数出现多行，JOIN_FID分别对应各断层；若存在无匹配孔口，其JOIN_FID为-1、Join_Count为0；抽查若干孔口与断层线的空间相交关系。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Spatial Join",
+        "section": "官方页面正文检索“When the Join Operation parameter is set to Join one to many, there ca”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/spatial-join.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Spatial Join",
+        "section": "官方页面正文检索“A value of -1 for the JOIN_FID field means no feature meets the specif”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/spatial-join.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Spatial Join",
+        "section": "官方页面正文检索“All input target features will be written to the output feature class ”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/spatial-join.htm"
+      }
+    ],
+    "knowledge_point": "Spatial Join对钻孔孔口点与断层线做Intersect一对多关联并核对JOIN_FID与保留目标要素条件"
+  },
+  {
+    "id": "NTT-2-1-0055",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某矿区开展地质灾害隐患点与断层影响带的空间关系筛查，需从隐患点中选出位于任一断层影响带面内且不在既有排除选区中的隐患点。题设项目条件：输入为同一投影坐标系（单位米）的隐患点要素类（字段RISK_ID隐患编号、RISK_TYPE隐患类型、FAULT_ID关联断层编号）和断层影响带面要素类（字段FAULT_ID断层编号、FAULT_NAME断层名称、RISK_LEVEL影响等级）。隐患点图层已存在一个由前序筛查产生的选区，需保留该选区之外的点。要求用ArcGIS Pro 3.4 Select Layer By Location，以隐患点为Input Features、断层影响带面为Selecting Features，Relationship选Within，Selection Type选Remove from the current selection，不勾选Invert Spatial Relationship；输出选中隐患点图层并导出为要素类，保留RISK_ID、RISK_TYPE、FAULT_ID。请给出操作、检核和交付成果。",
+    "answer": "操作方案：1. 输入确认：加载隐患点要素类和断层影响带面要素类，确认二者为同一投影坐标系（单位米）、几何有效；核对RISK_ID、RISK_TYPE、FAULT_ID、FAULT_NAME、RISK_LEVEL字段存在。确认隐患点图层已存在前序选区，且无定义查询限制候选范围。2. 打开Data Management工具集中的Select Layer By Location，Input Features选隐患点，Selecting Features选断层影响带面，Relationship选Within，Selection Type选Remove from the current selection，不勾选Invert Spatial Relationship，Search Distance不设置。3. 运行工具，得到从既有选区中移除落入任一断层影响带面内隐患点后的选中图层。4. 结果检核：用Get Count核对选中记录数；抽查被移除的点应位于断层影响带面内，保留的点应位于影响带外；若既有选区为空，Remove from the current selection不产生效果，选中数仍为0；若所有选区内点均落入影响带，选中数为0而非报错。5. 将选中图层导出为要素类，保留RISK_ID、RISK_TYPE、FAULT_ID字段，命名为断层影响带外隐患点。6. 交付选中隐患点要素类和检核记录。",
+    "explanation": "操作方案：1. 输入确认：加载隐患点要素类和断层影响带面要素类，确认二者为同一投影坐标系（单位米）、几何有效；核对RISK_ID、RISK_TYPE、FAULT_ID、FAULT_NAME、RISK_LEVEL字段存在。\n结果检核：用Get Count核对选中记录数；抽查被移除的点应位于断层影响带面内，保留的点应位于影响带外；若既有选区为空，Remove from the current selection不产生效果，选中数仍为0；若所有选区内点均落入影响带，选中数为0而非报错。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Select Layer By Location",
+        "section": "官方页面正文检索“Within—The features in the input layer will be selected if they are wi”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/select-layer-by-location.htm"
+      }
+    ],
+    "knowledge_point": "Select Layer By Location以Within关系配合Remove from the current selection从既有选区中剔除断层影响带内隐患点"
+  },
+  {
+    "id": "NTT-2-1-0056",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某矿区开展钻孔孔口与断层线的空间叠加分析，需用ArcGIS Pro 3.4 Intersect计算钻孔孔口点与断层线相交的位置，输出点要素类并保留两输入属性。题设项目条件：输入为同一投影坐标系（单位米）的钻孔孔口点要素类（字段HOLE_ID钻孔编号、DEPTH_M孔深米、LITHO岩性代码）和断层线要素类（字段FAULT_ID断层编号、FAULT_NAME断层名称、DIP_DEG倾角度）。要求：以两个要素类为Input Features，Output Type选Same as input，Attributes To Join选All attributes，不修改XY Tolerance；输出相交点要素类，并检核输出几何类型、属性字段和相交点位置。请给出操作、检核和交付成果。",
+    "answer": "操作方案：1. 输入确认：加载钻孔孔口点要素类和断层线要素类，确认二者为同一投影坐标系（单位米）、几何有效且为简单要素；核对HOLE_ID、DEPTH_M、LITHO、FAULT_ID、FAULT_NAME、DIP_DEG字段存在。2. 打开Analysis工具集中的Intersect，Input Features依次加入钻孔孔口点和断层线，Output Feature Class命名为钻孔孔口断层相交点。3. Output Type选Same as input：因输入含点要素，最低维几何为点，输出为点要素类；Attributes To Join选All attributes，使两输入属性均复制到输出；XY Tolerance保持默认，不修改。4. 运行工具，得到相交点要素类。5. 结果检核：核对输出几何类型为点；核对输出字段包含两输入的全部属性字段；抽查若干相交点，其位置应落在对应断层线上且与对应钻孔孔口点重合；无相交的孔口不产生输出记录，输出记录数不超过输入孔口点数。6. 交付相交点要素类和检核记录。",
+    "explanation": "操作方案：1. 输入确认：加载钻孔孔口点要素类和断层线要素类，确认二者为同一投影坐标系（单位米）、几何有效且为简单要素；核对HOLE_ID、DEPTH_M、LITHO、FAULT_ID、FAULT_NAME、DIP_DEG字段存在。\n结果检核：核对输出几何类型为点；核对输出字段包含两输入的全部属性字段；抽查若干相交点，其位置应落在对应断层线上且与对应钻孔孔口点重合；无相交的孔口不产生输出记录，输出记录数不超过输入孔口点数。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Intersect",
+        "section": "官方页面正文检索“Computes a geometric intersection of the input features. Features or p”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/intersect.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Intersect",
+        "section": "官方页面正文检索“If one or more of the inputs are points, the output feature class will”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/intersect.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Intersect",
+        "section": "官方页面正文检索“Attribute values from the input feature classes will be copied to the ”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/intersect.htm"
+      }
+    ],
+    "knowledge_point": "Intersect对钻孔孔口点与断层线做点—线几何交集并输出点要素"
+  },
+  {
+    "id": "NTT-2-1-0057",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某矿区开展地质灾害隐患区与钻孔控制区叠置分析，需用ArcGIS Pro 3.4 Union生成两套面要素的几何并集，以识别同一区域同时受隐患区和钻孔控制区覆盖的单元。题设项目条件：输入为同一投影坐标系（单位米）的隐患区面要素类（字段ZONE_ID隐患区编号、ZONE_NAME隐患区名称，面互不重叠）和钻孔控制区面要素类（字段CTRL_ID控制区编号、CTRL_NAME控制区名称，面互不重叠）。要求以两套面要素为Input Features，Attributes To Join选All attributes，不修改XY Tolerance，Gaps Allowed保持默认不勾选；输出为文件地理数据库中的并集面要素类。请给出操作步骤、属性与几何检核和交付成果。",
+    "answer": "操作方案：1. 确认两输入均为同一投影坐标系（单位米）的面要素类，检查字段ZONE_ID、ZONE_NAME、CTRL_ID、CTRL_NAME及面几何有效性。2. 在ArcGIS Pro 3.4中打开Union工具，将隐患区面要素类和钻孔控制区面要素类加入Input Features，记录输入顺序。3. Attributes To Join选All attributes，使两套输入属性均复制到输出。4. XY Tolerance保持默认不修改，Gaps Allowed保持默认不勾选。5. 指定输出为文件地理数据库中的并集面要素类并运行。6. 检核：确认输出含FID_<输入名>字段；查询两套FID均不为-1的记录，即两输入相交形成的叠置单元；查询某一FID为-1的记录，核对对应输入属性未转移的情况；抽查叠置单元面积与两输入面相交范围一致。7. 交付并集面要素类、输入与参数记录、叠置单元清单及检核记录。",
+    "explanation": "操作方案：1. 确认两输入均为同一投影坐标系（单位米）的面要素类，检查字段ZONE_ID、ZONE_NAME、CTRL_ID、CTRL_NAME及面几何有效性。\n检核：确认输出含FID_<输入名>字段；查询两套FID均不为-1的记录，即两输入相交形成的叠置单元；查询某一FID为-1的记录，核对对应输入属性未转移的情况；抽查叠置单元面积与两输入面相交范围一致。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Union",
+        "section": "官方页面正文检索“Computes a geometric union of the input features. All features and the”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/union.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Union",
+        "section": "官方页面正文检索“The output feature class will contain a FID_<name> attribute for each ”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/union.htm"
+      }
+    ],
+    "knowledge_point": "Union工具对两套面要素求几何并集并保留输入属性，FID_<name>为-1标识未与另一输入相交的部分"
+  },
+  {
+    "id": "NTT-2-1-0058",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某矿区开展钻孔揭露岩性分段统计，需用ArcGIS Pro 3.4 Dissolve按钻孔编号和岩性代码汇总全部同代码分段，并保留各分段的空间分布。题设项目条件：输入为同一投影坐标系（单位米）的岩性分段面要素类，字段包括HOLE_ID钻孔编号、LITHO岩性代码、THICK_M分段厚度（单位米，部分记录为空值），同一钻孔同一岩性代码可能对应多个不相邻分段。要求Dissolve Fields选HOLE_ID和LITHO，Statistics Fields对THICK_M求Sum和Count，勾选Create multipart features，输出为文件地理数据库中的岩性归并面要素类。请给出操作步骤、属性与几何检核和交付成果。",
+    "answer": "操作方案：1. 确认输入为同一投影坐标系（单位米）的面要素类，检查HOLE_ID、LITHO、THICK_M字段及几何有效性，记录THICK_M空值情况，并明确本次目标是将同一钻孔同一岩性代码的全部分段归并为一个多部件要素，不要求按相邻性拆分。2. 在ArcGIS Pro 3.4中打开Dissolve工具，将岩性分段面要素类设为Input Features。3. Dissolve Fields选HOLE_ID和LITHO，使同一钻孔同一岩性代码的分段归并到同一输出记录。4. Statistics Fields对THICK_M分别添加Sum和Count统计。5. 勾选Create multipart features，使不相邻的同代码分段保留在同一个多部件要素中。6. 指定输出为文件地理数据库中的岩性归并面要素类并运行。7. 检核：确认输出含SUM_THICK_M和COUNT_THICK_M字段；按HOLE_ID、LITHO核对输出记录数等于输入中不同钻孔与岩性代码组合数；对含空值的组合核对Count不计空值、Sum按非空值累加；抽查归并前后各组合的面积之和一致，并确认不相邻分段仍作为多部件保留。8. 交付归并面要素类、统计字段说明及检核记录。",
+    "explanation": "操作方案：1. 确认输入为同一投影坐标系（单位米）的面要素类，检查HOLE_ID、LITHO、THICK_M字段及几何有效性，记录THICK_M空值情况，并明确本次目标是将同一钻孔同一岩性代码的全部分段归并为一个多部件要素，不要求按相邻性拆分。\n检核：确认输出含SUM_THICK_M和COUNT_THICK_M字段；按HOLE_ID、LITHO核对输出记录数等于输入中不同钻孔与岩性代码组合数；对含空值的组合核对Count不计空值、Sum按非空值累加；抽查归并前后各组合的面积之和一致，并确认不相邻分段仍作为多部件保留。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Dissolve",
+        "section": "官方页面正文检索“Aggregates features based on specified attributes.”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/dissolve.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Dissolve",
+        "section": "官方页面正文检索“Null values are excluded from all statistical calculations.”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/dissolve.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Dissolve",
+        "section": "官方页面正文检索“Checked—Multipart features will be allowed in the output feature class”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/dissolve.htm"
+      }
+    ],
+    "knowledge_point": "Dissolve按指定字段聚合要素并计算统计字段，空值不参与统计，Create multipart features控制不相邻分段是否保留为多部件"
+  },
+  {
+    "id": "NTT-2-1-0059",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某矿区开展钻孔岩性分段面在勘查许可范围内的提取，需用ArcGIS Pro 3.4 Clip将岩性分段面裁剪到勘查许可范围面内。题设项目条件：输入为同一投影坐标系（单位米）的岩性分段面要素类（字段SEG_ID分段编号、HOLE_ID钻孔编号、LITHO岩性代码、THICK_M分段厚度，单位米）和勘查许可范围面要素类（字段PERMIT_ID许可编号、PERMIT_NAME许可名称，面互不重叠）。要求以岩性分段面为Input Features or Dataset，以勘查许可范围面为Clip Features，不修改XY Tolerance，输出为文件地理数据库中的裁剪面要素类。请给出操作步骤、属性与几何检核和交付成果。",
+    "answer": "操作方案：1. 确认输入为同一投影坐标系（单位米）的面要素类，检查SEG_ID、HOLE_ID、LITHO、THICK_M及许可范围字段，核对许可范围面互不重叠且几何有效。2. 在ArcGIS Pro 3.4中打开Clip工具，将岩性分段面设为Input Features or Dataset，将勘查许可范围面设为Clip Features。3. XY Tolerance保持默认不修改。4. 指定输出为文件地理数据库中的裁剪面要素类并运行。5. 检核：确认输出保留输入全部属性字段；查询输出面是否均位于许可范围内；抽查跨越许可边界的岩性分段，核对其裁剪后面积与许可范围内部分一致；核对未与许可范围相交的分段未进入输出。6. 交付裁剪面要素类、输入与参数记录及检核记录。",
+    "explanation": "操作方案：1. 确认输入为同一投影坐标系（单位米）的面要素类，检查SEG_ID、HOLE_ID、LITHO、THICK_M及许可范围字段，核对许可范围面互不重叠且几何有效。\n检核：确认输出保留输入全部属性字段；查询输出面是否均位于许可范围内；抽查跨越许可边界的岩性分段，核对其裁剪后面积与许可范围内部分一致；核对未与许可范围相交的分段未进入输出。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Clip",
+        "section": "官方页面正文检索“Extracts input features that overlay the clip features.”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/clip.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Clip",
+        "section": "官方页面正文检索“The Output Features or Dataset parameter will contain all the attribut”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/clip.htm"
+      }
+    ],
+    "knowledge_point": "Clip提取与裁剪要素叠置的输入要素并复制输入属性，面输入要求面裁剪要素"
+  },
+  {
+    "id": "NTT-2-1-0060",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某矿产地开展岩性单元与断层影响带邻接关系核查，需用ArcGIS Pro 3.4 Polygon Neighbors统计同一输入面要素类内各面之间的共边长度、节点接触次数和重叠面积。题设项目条件：输入为同一投影坐标系（单位米）的合并面要素类，字段包括UNIT_ID单元编号、UNIT_TYPE单元类型（取值为“岩性单元”或“断层影响带”）、LITH_CODE岩性代码（仅岩性单元填写）、FAULT_ID断层编号（仅断层影响带填写）；两套面各自互不重叠，但两套面之间存在共边、点接触和部分重叠，且存在断层影响带被岩性单元完全包含的情形。要求以该合并面要素类为Input Features，Report By Fields选UNIT_ID，勾选Include area overlaps和Include both sides of neighbor relationship，Output Linear Units选Meters，Output Area Units选Square Meters，输出文件地理数据库表。请给出操作、检核和交付成果。",
+    "answer": "操作方案：1. 确认输入为同一投影坐标系（单位米）的合并面要素类，检查UNIT_ID、UNIT_TYPE、LITH_CODE、FAULT_ID字段，核对UNIT_ID唯一、各套面内部互不重叠且几何有效，并确认岩性单元与断层影响带已合并在同一输入中。2. 在ArcGIS Pro 3.4中打开Polygon Neighbors工具，将合并面要素类设为Input Features。3. Report By Fields选UNIT_ID，使输出按单元编号报告一阶邻接关系。4. 勾选Include area overlaps，勾选Include both sides of neighbor relationship。5. Output Linear Units选Meters，Output Area Units选Square Meters。6. 指定输出为文件地理数据库表并运行。7. 检核：确认输出含src_UNIT_ID、nbr_UNIT_ID、AREA、LENGTH、NODE_COUNT字段；抽查一对共边的岩性单元与断层影响带，核对双向记录均存在且LENGTH一致；抽查重叠对，核对AREA大于0；抽查被完全包含的断层影响带，核对因勾选Include area overlaps而存在对应记录；核对无邻接关系的组合未出现在表中。8. 交付邻接关系表、参数记录及检核记录。",
+    "explanation": "操作方案：1. 确认输入为同一投影坐标系（单位米）的合并面要素类，检查UNIT_ID、UNIT_TYPE、LITH_CODE、FAULT_ID字段，核对UNIT_ID唯一、各套面内部互不重叠且几何有效，并确认岩性单元与断层影响带已合并在同一输入中。\n检核：确认输出含src_UNIT_ID、nbr_UNIT_ID、AREA、LENGTH、NODE_COUNT字段；抽查一对共边的岩性单元与断层影响带，核对双向记录均存在且LENGTH一致；抽查重叠对，核对AREA大于0；抽查被完全包含的断层影响带，核对因勾选Include area overlaps而存在对应记录；核对无邻接关系的组合未出现在表中。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Polygon Neighbors",
+        "section": "官方页面正文检索“Creates a table with statistics based on polygon contiguity (overlaps,”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/polygon-neighbors.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Polygon Neighbors",
+        "section": "官方页面正文检索“The Include area overlaps parameter must be checked to obtain records ”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/polygon-neighbors.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Polygon Neighbors",
+        "section": "官方页面正文检索“AREA—This field stores the total overlapping area between a source pol”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/polygon-neighbors.htm"
+      }
+    ],
+    "knowledge_point": "Polygon Neighbors仅分析单一输入面要素类内的一阶邻接关系，AREA、LENGTH、NODE_COUNT分别记录重叠面积、共边长度和节点接触次数，完全包含关系需勾选Include area overlaps"
+  },
+  {
+    "id": "NTT-2-1-0061",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某矿区开展断层线拐点核查，需用ArcGIS Pro 3.4 Feature Vertices To Points提取断层线全部顶点，以检查断层线在拐点处的形态。题设项目条件：输入为同一投影坐标系（单位米）的断层线要素类（字段FAULT_ID断层编号、FAULT_TYPE断层类型代码、SLIP_M位移量，单位米），断层线含单部件和多部件线。要求：以断层线为Input Features，Point Type选All vertices，输出为文件地理数据库中的断层线顶点要素类。请给出操作步骤、输出字段核对和交付成果。",
+    "answer": "操作步骤：1. 在ArcGIS Pro 3.4中打开该断层线要素类，确认坐标系为投影坐标系且单位为米，确认FAULT_ID、FAULT_TYPE、SLIP_M字段存在。2. 打开Feature Vertices To Points工具（Data Management工具集），Input Features选择断层线要素类。3. Output Feature Class指定为文件地理数据库中的新要素类，如FAULT_VERTICES。4. Point Type选择All vertices，即每个输入要素的每个顶点生成一个点。5. 运行工具。6. 输出字段核对：输出点要素类应保留输入要素的FAULT_ID、FAULT_TYPE、SLIP_M字段，并新增ORIG_FID字段，其值为输入要素的Object ID；多部件线的每个部件按一条线处理，各自顶点均生成点。7. 交付成果：文件地理数据库中的断层线顶点要素类，以及字段核对记录。检核时可按FAULT_ID统计顶点数，核对多部件线各部件顶点是否齐全。",
+    "explanation": "输出字段核对：输出点要素类应保留输入要素的FAULT_ID、FAULT_TYPE、SLIP_M字段，并新增ORIG_FID字段，其值为输入要素的Object ID；多部件线的每个部件按一条线处理，各自顶点均生成点。\n交付成果：文件地理数据库中的断层线顶点要素类，以及字段核对记录。\n检核时可按FAULT_ID统计顶点数，核对多部件线各部件顶点是否齐全。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Feature Vertices To Points",
+        "section": "官方页面正文检索“Creates a feature class containing points generated from specified ver”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/feature-vertices-to-points.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Feature Vertices To Points",
+        "section": "官方页面正文检索“The attributes of the input features will be maintained in the output ”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/feature-vertices-to-points.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Feature Vertices To Points",
+        "section": "官方页面正文检索“All vertices—A point will be created at each input feature vertex. Thi”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/feature-vertices-to-points.htm"
+      }
+    ],
+    "knowledge_point": "Feature Vertices To Points提取全部顶点及输出ORIG_FID字段"
+  },
+  {
+    "id": "NTT-2-1-0062",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某矿区开展钻孔岩性采样横切线布设，需用ArcGIS Pro 3.4 Generate Transects Along Lines沿钻孔剖面线生成垂直于剖面线的采样横切线。题设项目条件：输入为同一投影坐标系（单位米，适合局部距离测量）的剖面线要素类（字段PROFILE_ID剖面编号、HOLE_ID钻孔编号、LITHO岩性代码），含单部件和多部件线。要求：Input Features为剖面线要素类；Distance Between Transects设为题设项目参数150米；Transect Length设为题设项目参数80米；勾选Generate transects at line start and end；输出采样横切线要素类。请给出操作步骤、检核方法和交付成果。",
+    "answer": "操作步骤：1. 在ArcGIS Pro 3.4中打开剖面线要素类，确认坐标系为适合局部距离测量的投影坐标系（单位米），确认PROFILE_ID、HOLE_ID、LITHO字段存在，并检查线要素几何有效。2. 打开Generate Transects Along Lines工具，Input Features选择剖面线要素类。3. Output Feature Class指定新的采样横切线要素类名称与位置。4. Distance Between Transects设为题设项目参数150米（Linear Unit）。5. Transect Length设为题设项目参数80米；按文档说明该参数为横切线总长，横切线沿剖面线两侧各延伸40米。6. 勾选Generate transects at line start and end，使剖面线起点和终点也生成横切线。7. 运行工具，输出垂直于剖面线的采样横切线要素类；输出仅含ORIG_FID字段，记录生成该横切线的输入剖面线Object ID。8. 用Add Join或Join Field工具以ORIG_FID关联剖面线要素类，将PROFILE_ID、HOLE_ID、LITHO属性带入横切线输出。9. 检核：抽查若干横切线，核对ORIG_FID与剖面线Object ID对应、关联后的PROFILE_ID与HOLE_ID正确；测量横切线总长是否为80米、是否垂直于剖面线且两侧各约40米；核对起点和终点处是否生成横切线，以及间距是否按150米布置。10. 交付成果：采样横切线要素类（含ORIG_FID及关联的PROFILE_ID、HOLE_ID、LITHO字段）和检核记录。",
+    "explanation": "操作步骤：1. 在ArcGIS Pro 3.4中打开剖面线要素类，确认坐标系为适合局部距离测量的投影坐标系（单位米），确认PROFILE_ID、HOLE_ID、LITHO字段存在，并检查线要素几何有效。\n检核：抽查若干横切线，核对ORIG_FID与剖面线Object ID对应、关联后的PROFILE_ID与HOLE_ID正确；测量横切线总长是否为80米、是否垂直于剖面线且两侧各约40米；核对起点和终点处是否生成横切线，以及间距是否按150米布置。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Generate Transects Along Lines",
+        "section": "官方页面正文检索“This tool works best when the input features have a projected coordina”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/generate-transects-along-lines.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Generate Transects Along Lines",
+        "section": "官方页面正文检索“The output of this tool has only one attribute, ORIG_FID, which stores”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/generate-transects-along-lines.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Generate Transects Along Lines",
+        "section": "官方页面正文检索“This is the overall length of each transect line, not the distance tha”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/generate-transects-along-lines.htm"
+      }
+    ],
+    "knowledge_point": "Generate Transects Along Lines沿剖面线生成采样横切线的参数设置、ORIG_FID属性关联与结果检核"
+  },
+  {
+    "id": "NTT-2-1-0063",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某矿区开展钻孔与断层邻近关系分析，需用ArcGIS Pro 3.4 Generate Near Table计算每个钻孔孔口点到最近断层的距离及邻近位置。题设项目条件：输入为同一投影坐标系（单位米）的钻孔孔口点要素类（字段HOLE_ID钻孔编号、LITHO岩性代码）和断层线要素类（字段FAULT_ID断层编号、FAULT_TYPE断层类型代码）。要求：以钻孔孔口点为Input Features，断层线为Near Features，Search Radius设为题设项目参数500米，勾选Location，不勾选Angle，Find only closest feature勾选，Method选Planar，Distance Unit选Meters，输出为文件地理数据库中的邻近关系表。请给出操作、检核和交付成果。",
+    "answer": "操作步骤：1. 在ArcGIS Pro 3.4中打开钻孔孔口点要素类和断层线要素类，确认二者为同一投影坐标系（单位米），确认HOLE_ID、LITHO、FAULT_ID、FAULT_TYPE字段存在。2. 打开Generate Near Table工具（Analysis工具集），Input Features选择钻孔孔口点要素类。3. Near Features选择断层线要素类。4. Output Table指定为文件地理数据库中的新表，如HOLE_NEAR_FAULT。5. Search Radius设为500米；勾选Location；不勾选Angle；Find only closest feature勾选；Method选Planar；Distance Unit选Meters。6. 运行工具。7. 输出字段核对：输出表应含IN_FID、NEAR_FID、NEAR_DIST、NEAR_RANK，以及勾选Location后新增的FROM_X、FROM_Y、NEAR_X、NEAR_Y字段；NEAR_DIST单位为米。8. 检核：每个钻孔点至多一条最近断层记录；500米搜索半径内无断层的钻孔不输出记录；可按IN_FID关联钻孔属性、按NEAR_FID关联断层属性。9. 交付成果：文件地理数据库中的邻近关系表及关联后的属性表。",
+    "explanation": "输出字段核对：输出表应含IN_FID、NEAR_FID、NEAR_DIST、NEAR_RANK，以及勾选Location后新增的FROM_X、FROM_Y、NEAR_X、NEAR_Y字段；NEAR_DIST单位为米。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Generate Near Table",
+        "section": "官方页面正文检索“Unlike the Near tool, which modifies the input, Generate Near Table wr”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/generate-near-table.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Generate Near Table",
+        "section": "官方页面正文检索“If the Search Radius parameter value is specified and no near feature ”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/generate-near-table.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Generate Near Table",
+        "section": "官方页面正文检索“FROM_X—The x-coordinate of the location on the input feature that is c”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/generate-near-table.htm"
+      }
+    ],
+    "knowledge_point": "Generate Near Table的最近要素筛选、搜索半径与Location字段输出"
+  },
+  {
+    "id": "NTT-2-1-0064",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某矿区开展地质灾害隐患区网格化调查，需用ArcGIS Pro 3.4 Generate Tessellation生成覆盖矿区调查范围的正方形网格，作为隐患区调查单元。题设项目条件：调查范围由同一投影坐标系（单位米）的矿区边界面要素类确定，网格边长按题设项目参数100米，即每个正方形面积为10000平方米。要求：以矿区边界面要素类的范围为Extent，Shape Type选Square，Size设为10000平方米，Spatial Reference使用输入范围的坐标系，输出为文件地理数据库中的正方形网格要素类。请给出操作、检核和交付成果。",
+    "answer": "操作步骤：1. 在ArcGIS Pro 3.4中打开矿区边界面要素类，确认坐标系为投影坐标系（单位米），确认其范围可用于Extent。2. 打开Generate Tessellation工具（Data Management工具集），Output Feature Class指定为文件地理数据库中的新要素类，如MINE_SQUARE_GRID。3. Extent选择矿区边界面要素类的范围（Extent of a Layer，All Features）。4. Shape Type选Square，Size设为10000平方米（对应边长100米）。5. Spatial Reference使用输入范围的坐标系。6. 运行工具。7. 输出字段核对：输出网格要素类应新增GRID_ID字段，其值为每个网格的唯一ID，格式为A-1、A-2、B-1等，便于按行列筛选。8. 检核：网格应覆盖整个输入范围，且输出网格会故意超出输入范围边界；抽查网格边长是否为100米、面积是否为10000平方米；如需仅保留与矿区边界相交的网格，可用Select Layer By Location选择与矿区边界相交的网格，再用Copy Features另存。9. 交付成果：文件地理数据库中的正方形网格要素类及筛选后的调查单元要素类。",
+    "explanation": "输出字段核对：输出网格要素类应新增GRID_ID字段，其值为每个网格的唯一ID，格式为A-1、A-2、B-1等，便于按行列筛选。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Generate Tessellation",
+        "section": "官方页面正文检索“Generates a tessellated grid of regular polygon features to cover a gi”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/generatetesellation.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Generate Tessellation",
+        "section": "官方页面正文检索“To ensure that the entire input extent is covered by the tessellated g”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/generatetesellation.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Generate Tessellation",
+        "section": "官方页面正文检索“Square—Square-shaped features will be generated. The top and bottom si”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/generatetesellation.htm"
+      }
+    ],
+    "knowledge_point": "Generate Tessellation的正方形面积参数、GRID_ID字段与范围外扩特性"
+  },
+  {
+    "id": "NTT-2-1-0065",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某矿区开展断层带调查，需用ArcGIS Pro 3.4 Multipart To Singlepart把断层带面要素类中的多部件面拆分为单部件面，以便逐段核对断层带范围。题设项目条件：输入为同一投影坐标系（单位米）的断层带面要素类FAULT_ZONE，字段FAULT_ID断层编号、FAULT_NAME断层名称、ZONE_PART断层带段号（同一断层带面内各段共用同一FAULT_ID，段号用于后续识别）；输入中存在一个要素含多段不相连的断层带面。要求：以FAULT_ZONE为Input Features，输出到同一地理数据库的断层带单部件面要素类FAULT_ZONE_SP；不修改输入要素类；输出后按ORIG_FID分组核对拆分结果，并保留FAULT_ID、FAULT_NAME、ZONE_PART等原始属性。请给出操作步骤、参数、检核和交付成果。",
+    "answer": "1. 输入确认：在ArcGIS Pro 3.4中加载FAULT_ZONE，确认其为面要素类、与输出处于同一投影坐标系（单位米），记录输入要素总数，并确认至少有一个要素含多个不相连部件；确认输入要素类只读，不添加或修改字段。\n2. 运行工具：打开Geoprocessing窗格，搜索并打开Multipart To Singlepart；Input Features选择FAULT_ZONE，Output Feature Class指定为同一地理数据库中的FAULT_ZONE_SP，运行工具。\n3. 属性核对：工具会在输出中新增ORIG_FID字段，其值对应输入要素ID；原始属性（FAULT_ID、FAULT_NAME、ZONE_PART等）在输出中保留。检查输出字段列表，确认ORIG_FID存在且原始字段齐全。\n4. 拆分结果核对：用GetCount或属性表统计输入与输出要素数；对输出按ORIG_FID分组统计要素个数，找出组内个数大于1的ORIG_FID，这些即由多部件输入拆分而来；对组内个数为1的ORIG_FID，确认其对应单部件输入未被改变。\n5. 几何与属性抽查：对每个多部件输入的拆分结果，核对各单部件面的范围、面积之和与输入多部件面一致（允许工具内部几何处理造成的微小差异），并核对同一ORIG_FID下各输出的FAULT_ID、FAULT_NAME、ZONE_PART与原输入一致。\n6. 交付：提交FAULT_ZONE_SP要素类、输入输出要素数对比表、按ORIG_FID分组的拆分清单（含多部件输入ID及各部件数量）和抽查记录；说明如需按ORIG_FID重建多部件，可用Dissolve工具按ORIG_FID合并。",
+    "explanation": "属性核对：工具会在输出中新增ORIG_FID字段，其值对应输入要素ID；原始属性（FAULT_ID、FAULT_NAME、ZONE_PART等）在输出中保留。\n拆分结果核对：用GetCount或属性表统计输入与输出要素数；对输出按ORIG_FID分组统计要素个数，找出组内个数大于1的ORIG_FID，这些即由多部件输入拆分而来；对组内个数为1的ORIG_FID，确认其对应单部件输入未被改变。\n几何与属性抽查：对每个多部件输入的拆分结果，核对各单部件面的范围、面积之和与输入多部件面一致（允许工具内部几何处理造成的微小差异），并核对同一ORIG_FID下各输出的FAULT_ID、FAULT_NAME、ZONE_PART与原输入一致。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Multipart To Singlepart",
+        "section": "官方页面正文检索“The attributes of the input features will be maintained in the output ”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/multipart-to-singlepart.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Multipart To Singlepart",
+        "section": "官方页面正文检索“Each part of a multipart feature will be separated into individual fea”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/multipart-to-singlepart.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Multipart To Singlepart",
+        "section": "官方页面正文检索“To reconstruct multipart features from singlepart features based on a ”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/multipart-to-singlepart.htm"
+      }
+    ],
+    "knowledge_point": "Multipart To Singlepart拆分多部件断层带面并保留ORIG_FID与原始属性"
+  },
+  {
+    "id": "NTT-2-1-0066",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某矿区开展钻孔岩性—蚀变强度组合编图，需用ArcGIS Pro 3.4 Combine把多波段岩性栅格与蚀变强度栅格组合为唯一组合值栅格，以识别“岩性—蚀变强度”组合单元。题设项目条件：输入为同一投影坐标系、同一像元大小且像元对齐的两个栅格：LITHO_MB（三波段整数栅格，波段1、2、3分别代表浅部、中部、深部岩性代码，取值1—5）和ALT_RASTER（单波段整数栅格，像元值1—3代表蚀变强度等级）。要求：以LITHO_MB和ALT_RASTER为Input rasters运行Combine，输出整数组合栅格COMBO_RASTER；输出属性表中每个输入波段各对应一个字段，字段顺序与输入顺序一致，波段字段名由栅格名加下划线及从1开始的波段序号构成；不修改输入栅格。请给出操作步骤、参数、检核和交付成果。",
+    "answer": "1. 输入确认：在ArcGIS Pro 3.4中加载LITHO_MB和ALT_RASTER，确认LITHO_MB为三波段整数栅格、ALT_RASTER为单波段整数栅格，二者处于同一投影坐标系、像元大小一致且像元对齐；确认Spatial Analyst许可可用。\n2. 运行工具：打开Geoprocessing窗格，搜索并打开Combine；Input rasters按顺序加入LITHO_MB、ALT_RASTER；输出COMBO_RASTER指定到工作空间，运行工具。\n3. 输出属性表核对：打开COMBO_RASTER属性表，确认输出为整数栅格；按文档规则，多波段输入会被识别为多个独立输入，LITHO_MB的三个波段各生成一个字段，字段名由栅格名加下划线及波段序号（从1开始）构成，随后为ALT_RASTER字段，字段顺序与输入顺序一致；每个唯一组合对应一条记录及唯一整数值。\n4. 组合完整性核对：分别统计LITHO_MB三个波段的唯一值与ALT_RASTER的唯一值，列出理论组合（各波段岩性代码×蚀变强度等级）；与输出属性表中各波段字段与ALT_RASTER字段的实际组合比对，确认输出组合集合与理论组合集合一致，无多余或缺失组合。\n5. 空间抽查：选取若干像元位置，核对COMBO_RASTER像元值对应的属性表记录中三个波段字段值分别等于该位置LITHO_MB三个波段的像元值，ALT_RASTER字段值等于该位置ALT_RASTER的像元值；确认输出范围与输入范围一致。\n6. 交付：提交COMBO_RASTER栅格、其属性表、理论组合与实际组合对照表及抽查记录；说明输入栅格未被修改。",
+    "explanation": "输出属性表核对：打开COMBO_RASTER属性表，确认输出为整数栅格；按文档规则，多波段输入会被识别为多个独立输入，LITHO_MB的三个波段各生成一个字段，字段名由栅格名加下划线及波段序号（从1开始）构成，随后为ALT_RASTER字段，字段顺序与输入顺序一致；每个唯一组合对应一条记录及唯一整数值。\n组合完整性核对：分别统计LITHO_MB三个波段的唯一值与ALT_RASTER的唯一值，列出理论组合（各波段岩性代码×蚀变强度等级）；与输出属性表中各波段字段与ALT_RASTER字段的实际组合比对，确认输出组合集合与理论组合集合一致，无多余或缺失组合。\n空间抽查：选取若干像元位置，核对COMBO_RASTER像元值对应的属性表记录中三个波段字段值分别等于该位置LITHO_MB三个波段的像元值，ALT_RASTER字段值等于该位置ALT_RASTER的像元值；确认输出范围与输入范围一致。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Combine",
+        "section": "官方页面正文检索“When a multiband raster is specified as one of the Input rasters param”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/spatial-analyst/combine.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Combine",
+        "section": "官方页面正文检索“If multiband inputs are present, the output identifies each band as an”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/spatial-analyst/combine.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Combine",
+        "section": "官方页面正文检索“In the case of multiband inputs, the field name is constructed using t”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/spatial-analyst/combine.htm"
+      }
+    ],
+    "knowledge_point": "Combine处理多波段岩性栅格与蚀变强度栅格，识别各波段为独立输入并核对字段命名顺序与组合完整性"
+  },
+  {
+    "id": "NTT-2-1-0068",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某矿区开展断层地表出露点核查，需用ArcGIS Pro 3.4 Points To Line把同一断层出露线上的调查点按顺序连成断层出露线。题设项目条件：输入为同一投影坐标系（单位米）的断层出露点要素类FAULT_POINTS，字段POINT_ID调查点编号、FAULT_ID断层编号、SEQ_NO沿断层出露线顺序号、LITHO岩性代码；同一断层点按SEQ_NO升序排列，且每条断层至少有2个点。要求：以FAULT_POINTS为Input Features，Line Field选FAULT_ID，Sort Field选SEQ_NO，Close Line不勾选，Line Construction Method选Construct continuous line，Attribute Source选From both start and end points，Transfer Fields选LITHO；输出断层出露线要素类FAULT_LINES。请给出操作步骤、参数、检核和交付成果。",
+    "answer": "1. 输入确认：在ArcGIS Pro 3.4中加载FAULT_POINTS，确认其为点要素类、与输出处于同一投影坐标系（单位米）；统计各FAULT_ID的点数，确认每条断层至少有2个点，并确认SEQ_NO字段可用于排序。\n2. 运行工具：打开Geoprocessing窗格，搜索并打开Points To Line；Input Features选FAULT_POINTS，Output Feature Class指定为FAULT_LINES；Line Field选FAULT_ID，Sort Field选SEQ_NO；Close Line不勾选；Line Construction Method选Construct continuous line；Attribute Source选From both start and end points；Transfer Fields选LITHO；运行工具。\n3. 输出结构核对：确认输出为线要素类，每个FAULT_ID对应一条连续线；确认输出字段中包含FAULT_ID，以及按起点和终点分别前缀的LITHO属性字段（如START_LITHO、END_LITHO）。\n4. 几何核对：对每条输出线，确认其顶点数等于该FAULT_ID的输入点数，且顶点顺序与SEQ_NO升序一致；确认未因Close Line未勾选而生成首尾闭合的额外线段。\n5. 属性核对：抽查若干断层，确认START_LITHO等于SEQ_NO最小点的LITHO，END_LITHO等于SEQ_NO最大点的LITHO。\n6. 交付：提交FAULT_LINES线要素类、各断层点数与输出线顶点数对照表、起点终点岩性抽查记录；说明输入点要素类未被修改。",
+    "explanation": "输出结构核对：确认输出为线要素类，每个FAULT_ID对应一条连续线；确认输出字段中包含FAULT_ID，以及按起点和终点分别前缀的LITHO属性字段（如START_LITHO、END_LITHO）。\n几何核对：对每条输出线，确认其顶点数等于该FAULT_ID的输入点数，且顶点顺序与SEQ_NO升序一致；确认未因Close Line未勾选而生成首尾闭合的额外线段。\n属性核对：抽查若干断层，确认START_LITHO等于SEQ_NO最小点的LITHO，END_LITHO等于SEQ_NO最大点的LITHO。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Points To Line",
+        "section": "官方页面正文检索“If a field is specified as the Line Field parameter value, line featur”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/points-to-line.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Points To Line",
+        "section": "官方页面正文检索“If a field is specified as the Sort Field parameter value, points will”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/points-to-line.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Points To Line",
+        "section": "官方页面正文检索“From both start and end points—Attributes will be transferred from the”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/points-to-line.htm"
+      }
+    ],
+    "knowledge_point": "Points To Line按断层编号与顺序号构建连续出露线并传递起终点岩性属性"
+  },
+  {
+    "id": "NTT-2-1-0069",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某矿区开展钻孔岩性分段面几何属性核查，需用ArcGIS Pro 3.4 Calculate Geometry Attributes为钻孔岩性分段面要素类补充面积、周长和质心坐标字段。题设项目条件：输入为同一投影坐标系（单位米）的钻孔岩性分段面要素类（字段SEG_ID分段编号、HOLE_ID钻孔编号、LITHO岩性代码、THICK_M分段厚度，单位米），面要素不重叠。要求：以该面要素类为Input Features，Geometry Attributes新增AREA_M2（Area，Area Unit选Square Meters）、PERIM_M（Perimeter length，Length Unit选Meters）、CENT_X和CENT_Y（Centroid x-coordinate、Centroid y-coordinate），Coordinate System不另行指定，沿用输入坐标系；操作前备份原始要素类，输出为更新后的面要素类。请给出操作、检核和交付成果。",
+    "answer": "操作步骤：1. 确认输入要素类与投影坐标系（单位米），复制备份原始要素类，避免工具直接修改输入数据造成不可逆改动。2. 在ArcGIS Pro 3.4中打开Calculate Geometry Attributes工具，Input Features选择钻孔岩性分段面要素类。3. 在Geometry Attributes中依次添加字段映射：新字段AREA_M2对应Area，PERIM_M对应Perimeter length，CENT_X对应Centroid x-coordinate，CENT_Y对应Centroid y-coordinate。4. Area Unit选Square Meters，Length Unit选Meters；Coordinate System不另行指定，沿用输入要素类坐标系。5. 运行工具，生成更新后的面要素类。检核：确认新增字段类型为double、无空值；抽查若干分段，AREA_M2与按投影坐标手工量算面积一致，PERIM_M与边界长度一致，CENT_X、CENT_Y落在或对应面要素质心位置；核对SEG_ID、HOLE_ID、LITHO、THICK_M未被改动。交付：更新后的钻孔岩性分段面要素类及字段说明。",
+    "explanation": "操作步骤：1. 确认输入要素类与投影坐标系（单位米），复制备份原始要素类，避免工具直接修改输入数据造成不可逆改动。\n检核：确认新增字段类型为double、无空值；抽查若干分段，AREA_M2与按投影坐标手工量算面积一致，PERIM_M与边界长度一致，CENT_X、CENT_Y落在或对应面要素质心位置；核对SEG_ID、HOLE_ID、LITHO、THICK_M未被改动。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Calculate Geometry Attributes",
+        "section": "官方页面正文检索“Adds information to a feature's attribute fields representing the spat”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/calculate-geometry-attributes.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Calculate Geometry Attributes",
+        "section": "官方页面正文检索“Length and area calculations will be in the units of the input feature”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/calculate-geometry-attributes.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Calculate Geometry Attributes",
+        "section": "官方页面正文检索“Area—An attribute will be added to store the area of each polygon feat”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/calculate-geometry-attributes.htm"
+      }
+    ],
+    "knowledge_point": "Calculate Geometry Attributes为钻孔岩性分段面计算面积、周长和质心坐标并指定单位"
+  },
+  {
+    "id": "NTT-2-1-0070",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某矿区开展钻孔岩性分段面积统计，需用ArcGIS Pro 3.4 Summarize Within按勘查区块汇总钻孔岩性分段面的面积。题设项目条件：输入为同一投影坐标系（单位米）的勘查区块面要素类（字段BLOCK_ID区块编号、BLOCK_NAME区块名称，区块面互不重叠）和钻孔岩性分段面要素类（字段SEG_ID分段编号、HOLE_ID钻孔编号、LITHO岩性代码、SEG_AREA_M2分段面积平方米）。要求：以勘查区块面为Input Polygons、岩性分段面为Input Summary Features，勾选Keep all input polygons和Add shape summary attributes，Shape Unit选Square meters，Summary Fields对SEG_AREA_M2求Sum，Group Field选LITHO并输出Output Grouped Table，勾选Add group percentages，不勾选Add minority and majority attributes；输出为区块汇总要素类和分组表。请给出操作、检核和交付成果。",
+    "answer": "操作步骤：1. 确认勘查区块面与岩性分段面均为同一投影坐标系（单位米），区块面互不重叠，SEG_AREA_M2为数值字段。2. 在ArcGIS Pro 3.4中打开Summarize Within工具，Input Polygons选勘查区块面，Input Summary Features选钻孔岩性分段面。3. 勾选Keep all input polygons和Add shape summary attributes，Shape Unit选Square meters。4. Summary Fields添加SEG_AREA_M2并选Sum；Group Field选LITHO，Output Grouped Table指定输出表；勾选Add group percentages，不勾选Add minority and majority attributes。5. 运行工具，输出区块汇总要素类和分组表。检核：汇总要素类保留全部区块，含各区块内分段面形状面积汇总；分组表按区块与岩性逐组列出形状面积、SEG_AREA_M2的Sum和百分比；抽查若干区块，分组表各组形状面积合计之和等于汇总要素类的形状面积汇总值，SEG_AREA_M2的Sum按分段面与区块面的重叠面积比例分摊，无空值。交付：区块汇总要素类、分组表及字段说明。",
+    "explanation": "检核：汇总要素类保留全部区块，含各区块内分段面形状面积汇总；分组表按区块与岩性逐组列出形状面积、SEG_AREA_M2的Sum和百分比；抽查若干区块，分组表各组形状面积合计之和等于汇总要素类的形状面积汇总值，SEG_AREA_M2的Sum按分段面与区块面的重叠面积比例分摊，无空值。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Summarize Within",
+        "section": "官方页面正文检索“Overlays a polygon layer with another layer to summarize the number of”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/summarize-within.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Summarize Within",
+        "section": "官方页面正文检索“Polygon summary features are summarized using the areal proportions of”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/summarize-within.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Summarize Within",
+        "section": "官方页面正文检索“When a group field is provided, the Output Grouped Table parameter val”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/summarize-within.htm"
+      }
+    ],
+    "knowledge_point": "Summarize Within按勘查区块汇总岩性分段面面积并输出分组表与百分比"
+  },
+  {
+    "id": "NTT-2-1-0071",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某矿区开展钻孔孔口与断层带的空间关联核查，需用ArcGIS Pro 3.4 Spatial Join将钻孔孔口点与断层线关联，并保证全部钻孔孔口都进入输出，同时对同一孔口相交的多条断层按字段映射规则聚合。题设项目条件：输入为同一投影坐标系（单位米）的钻孔孔口点要素类（字段HOLE_ID钻孔编号、DEPTH_M孔深，单位米）和断层线要素类（字段FAULT_ID断层编号、FAULT_NAME断层名称、FAULT_TYPE断层类型）。要求：以钻孔孔口点为Target Features、断层线为Join Features，Match Option选Intersect，Join Operation选Join one to one，Keep All Target Features勾选；Field Map中保留HOLE_ID、DEPTH_M、FAULT_ID、FAULT_NAME、FAULT_TYPE，并对FAULT_TYPE设置Concatenate合并规则、分隔符为逗号；输出钻孔-断层关联点要素类。请给出输入确认、工具参数、结果检核和交付步骤。",
+    "answer": "操作步骤：1. 输入确认：核对钻孔孔口点与断层线为同一投影坐标系（单位米），字段HOLE_ID、DEPTH_M、FAULT_ID、FAULT_NAME、FAULT_TYPE完整且类型正确；检查孔口点与断层线几何有效。2. 在ArcGIS Pro 3.4中打开Spatial Join工具，Target Features选钻孔孔口点，Join Features选断层线。3. Join Operation选Join one to one，Match Option选Intersect，Keep All Target Features勾选；Field Map中保留HOLE_ID、DEPTH_M、FAULT_ID、FAULT_NAME、FAULT_TYPE，对FAULT_TYPE设置Concatenate合并规则、分隔符为逗号，输出要素类命名为钻孔-断层关联点。4. 运行工具，生成输出要素类。5. 结果检核：输出含Join_Count与TARGET_FID字段；Join one to one下每个孔口只有一条记录，Join_Count表示与该孔口相交的断层数；当Join_Count>1时，FAULT_TYPE按逗号合并，FAULT_ID、FAULT_NAME按所选合并规则取值；无相交断层的孔口因勾选Keep All Target Features仍保留，Join_Count为0。抽查若干孔口，记录数与相交断层数一致。6. 交付：关联点要素类及字段说明。",
+    "explanation": "操作步骤：1. 输入确认：核对钻孔孔口点与断层线为同一投影坐标系（单位米），字段HOLE_ID、DEPTH_M、FAULT_ID、FAULT_NAME、FAULT_TYPE完整且类型正确；检查孔口点与断层线几何有效。\n抽查若干孔口，记录数与相交断层数一致。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Spatial Join",
+        "section": "官方页面正文检索“Joins attributes from one feature to another based on the spatial rela”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/spatial-join.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Spatial Join",
+        "section": "官方页面正文检索“All input target features will be written to the output feature class ”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/spatial-join.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Spatial Join",
+        "section": "官方页面正文检索“When using the Concatenate action, you can specify a delimiter such as”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/spatial-join.htm"
+      }
+    ],
+    "knowledge_point": "Spatial Join以钻孔孔口点为Target、断层线为Join，Join one to one配合Keep All Target Features保证全部孔口保留并聚合多匹配属性"
+  },
+  {
+    "id": "NTT-2-1-0072",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某矿区开展钻孔孔口与滑坡体范围的空间关系筛查，需从钻孔孔口点中选出位于任一滑坡体面内的孔口。题设项目条件：输入为同一投影坐标系（单位米）的钻孔孔口点要素类（字段HOLE_ID钻孔编号、DEPTH_M孔深米、LITHO岩性代码）和滑坡体面要素类（字段SLIDE_ID滑坡编号、SLIDE_NAME滑坡名称、SLIDE_AREA_M2滑坡面积平方米）。要求用ArcGIS Pro 3.4 Select Layer By Location，以钻孔孔口点为Input Features、滑坡体面为Selecting Features，Relationship选Within，Selection Type选New selection，不勾选Invert Spatial Relationship；输出选中钻孔孔口图层并导出为要素类，保留HOLE_ID、DEPTH_M、LITHO。请给出操作、检核和交付成果。",
+    "answer": "操作步骤：1. 确认钻孔孔口点与滑坡体面为同一投影坐标系（单位米），字段完整。2. 在ArcGIS Pro 3.4中打开Select Layer By Location工具，Input Features选钻孔孔口点，Selecting Features选滑坡体面。3. Relationship选Within，Selection Type选New selection，不勾选Invert Spatial Relationship。4. 运行工具，得到选中钻孔孔口图层；通过Count或Get Count查看选中记录数，并将选中图层导出为要素类，保留HOLE_ID、DEPTH_M、LITHO。检核：选中孔口均位于某一滑坡体面内；抽查若干孔口与滑坡体位置关系；若无孔口满足条件，选中数为0且不报错，导出为空要素类。交付：选中钻孔孔口要素类及选中数量说明。",
+    "explanation": "检核：选中孔口均位于某一滑坡体面内；抽查若干孔口与滑坡体位置关系；若无孔口满足条件，选中数为0且不报错，导出为空要素类。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Select Layer By Location",
+        "section": "官方页面正文检索“Selects features based on a spatial relationship to features in anothe”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/select-layer-by-location.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Select Layer By Location",
+        "section": "官方页面正文检索“Within—The features in the input layer will be selected if they are wi”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/select-layer-by-location.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Select Layer By Location",
+        "section": "官方页面正文检索“When using this tool, it is a possible and a valid result for none of ”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/select-layer-by-location.htm"
+      }
+    ],
+    "knowledge_point": "Select Layer By Location以钻孔孔口为Input、滑坡体面为Selecting，Relationship选Within筛选孔口"
+  },
+  {
+    "id": "NTT-2-1-0073",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某矿区开展钻孔岩性分段与断层带的空间叠合分析，需用ArcGIS Pro 3.4 Intersect识别同时位于断层影响带内且属于指定岩性分段的钻孔揭露区段。题设项目条件：输入为同一投影坐标系（单位米）的岩性分段面要素类（字段SEG_ID分段编号、HOLE_ID钻孔编号、LITHO岩性代码、THICK_M分段厚度，单位米）和断层影响带面要素类（字段FAULT_ID断层编号、FAULT_TYPE断层类型代码，影响带面互不重叠）。要求：以两个面要素类为Input Features，Output Type选Same as input，Attributes To Join选All attributes，不修改XY Tolerance；输出为文件地理数据库中的叠合面要素类。请给出操作、检核和交付成果。",
+    "answer": "操作方案：1. 在ArcGIS Pro 3.4中确认两个输入均为简单面要素、位于同一投影坐标系（单位米），字段SEG_ID、HOLE_ID、LITHO、THICK_M与FAULT_ID、FAULT_TYPE完整，几何有效。2. 打开Analysis工具箱的Intersect工具，在Input Features中依次加入岩性分段面和断层影响带面；Output Feature Class设为项目文件地理数据库中的叠合面要素类。3. Output Type选Same as input，因两个输入均为面，输出为面；Attributes To Join选All attributes，使两输入的属性复制到输出。4. XY Tolerance保持默认，不修改。5. 运行工具。6. 检核：输出几何类型为面；每条记录同时具有SEG_ID、HOLE_ID、LITHO、THICK_M和FAULT_ID、FAULT_TYPE；抽查若干叠合面，确认其范围同时落在对应岩性分段面和断层影响带面内；核对无空几何、无空值（原输入为空者除外）。7. 交付叠合面要素类及检核记录。",
+    "explanation": "检核：输出几何类型为面；每条记录同时具有SEG_ID、HOLE_ID、LITHO、THICK_M和FAULT_ID、FAULT_TYPE；抽查若干叠合面，确认其范围同时落在对应岩性分段面和断层影响带面内；核对无空几何、无空值（原输入为空者除外）。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Intersect",
+        "section": "官方页面正文检索“Computes a geometric intersection of the input features. Features or p”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/intersect.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Intersect",
+        "section": "官方页面正文检索“Attribute values from the input feature classes will be copied to the ”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/intersect.htm"
+      }
+    ],
+    "knowledge_point": "ArcGIS Pro 3.4 Intersect面—面叠合的参数设置与属性传递检核"
+  },
+  {
+    "id": "NTT-2-1-0074",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某矿区开展钻孔岩性分段面与地质灾害隐患区面的空间叠加，需用ArcGIS Pro 3.4 Union生成同时保留两类面全部范围及属性的联合面要素类，并识别被完全包围的空隙区。题设项目条件：输入为同一投影坐标系（单位米）的岩性分段面要素类（字段SEG_ID分段编号、HOLE_ID钻孔编号、LITHO岩性代码、THICK_M分段厚度，单位米）和隐患区面要素类（字段ZONE_ID隐患区编号、ZONE_NAME隐患区名称，面互不重叠）。要求：以两个面要素类为Input Features，Attributes To Join选All attributes，Gaps Allowed不勾选，不修改XY Tolerance；输出为文件地理数据库中的联合面要素类。请给出操作、检核和交付成果。",
+    "answer": "操作方案：1. 确认两个输入均为简单面要素、位于同一投影坐标系（单位米），字段SEG_ID、HOLE_ID、LITHO、THICK_M与ZONE_ID、ZONE_NAME完整，几何有效。2. 打开Analysis工具箱的Union工具，在Input Features中加入岩性分段面和隐患区面；Output Feature Class设为项目文件地理数据库中的联合面要素类。3. Attributes To Join选All attributes，使两输入属性复制到输出；Gaps Allowed不勾选，使完全被包围的空隙区生成要素，其各输入FID字段值为-1且无属性值。4. XY Tolerance保持默认，不修改。5. 运行工具。6. 检核：输出几何类型为面；存在FID_SEG类与FID_ZONE类字段；查询所有输入FID均为-1的记录即为空隙区，确认其无属性值；抽查叠合面，确认其范围落在对应输入面内；核对无空几何。7. 交付联合面要素类及空隙区清单。",
+    "explanation": "检核：输出几何类型为面；存在FID_SEG类与FID_ZONE类字段；查询所有输入FID均为-1的记录即为空隙区，确认其无属性值；抽查叠合面，确认其范围落在对应输入面内；核对无空几何。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Union",
+        "section": "官方页面正文检索“All input feature classes and feature layers must have polygon geometr”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/union.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Union",
+        "section": "官方页面正文检索“The FID_<name> values will be -1 for any input feature (or any part of”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/union.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Union",
+        "section": "官方页面正文检索“Unchecked—A feature will be created for an area in the output that is ”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/union.htm"
+      }
+    ],
+    "knowledge_point": "ArcGIS Pro 3.4 Union面—面联合的Gaps Allowed设置与FID=-1空隙区识别"
+  },
+  {
+    "id": "NTT-2-1-0075",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某矿区开展钻孔岩性分段按岩性类型归并统计，需用ArcGIS Pro 3.4 Dissolve将岩性分段面按LITHO字段归并，并汇总各岩性类型的分段厚度。题设项目条件：输入为同一投影坐标系（单位米）的岩性分段面要素类（字段SEG_ID分段编号、HOLE_ID钻孔编号、LITHO岩性代码、THICK_M分段厚度，单位米）。要求：Dissolve Fields选LITHO，Statistics Fields对THICK_M求Sum和Mean，Create multipart features不勾选（输出单部件），输出为文件地理数据库中的归并面要素类。请给出操作、检核和交付成果。",
+    "answer": "操作方案：1. 确认输入为简单面要素、位于同一投影坐标系（单位米），字段LITHO、THICK_M完整，几何有效。2. 打开Data Management工具箱的Dissolve工具，Input Features选岩性分段面，Output Feature Class设为项目文件地理数据库中的归并面要素类。3. Dissolve Fields选LITHO，使相同岩性代码的分段归并；Statistics Fields对THICK_M分别指定Sum和Mean，输出将生成SUM_THICK_M与MEAN_THICK_M字段。4. Create multipart features不勾选，使输出为单部件要素；Unsplit lines不适用于面输入。5. 运行工具。6. 检核：输出中每个LITHO值对应一组要素；按LITHO汇总SUM_THICK_M与输入THICK_M分组求和一致，MEAN_THICK_M与分组均值一致；空值不参与统计，统计字段无空值；抽查归并面范围覆盖对应岩性分段。7. 交付归并面要素类及统计核对表。",
+    "explanation": "交付归并面要素类及统计核对表。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Dissolve",
+        "section": "官方页面正文检索“Aggregates features based on specified attributes.”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/dissolve.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Dissolve",
+        "section": "官方页面正文检索“The statistic used to summarize attributes is added to the output feat”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/dissolve.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Dissolve",
+        "section": "官方页面正文检索“Null values are excluded from all statistical calculations.”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/dissolve.htm"
+      }
+    ],
+    "knowledge_point": "ArcGIS Pro 3.4 Dissolve按属性归并、统计字段命名与空值排除规则"
+  },
+  {
+    "id": "NTT-2-1-0076",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某矿区开展钻孔孔口点在勘查许可范围内的提取，需用ArcGIS Pro 3.4 Clip将钻孔孔口点要素类裁剪到勘查许可范围面内。题设项目条件：输入为同一投影坐标系（单位米）的钻孔孔口点要素类（字段HOLE_ID钻孔编号、LITHO岩性代码、DEPTH_M孔深，单位米）和勘查许可范围面要素类（字段PERMIT_ID许可编号、PERMIT_NAME许可名称，面互不重叠）。要求：以钻孔孔口点为Input Features or Dataset，以勘查许可范围面为Clip Features，不修改XY Tolerance；输出为文件地理数据库中的裁剪点要素类。请给出操作步骤、属性与几何检核和交付成果。",
+    "answer": "操作方案：1. 确认钻孔孔口点为点要素、勘查许可范围为面要素，两者位于同一投影坐标系（单位米），字段HOLE_ID、LITHO、DEPTH_M与PERMIT_ID、PERMIT_NAME完整。2. 打开Analysis工具箱的Clip工具，Input Features or Dataset选钻孔孔口点，Clip Features选勘查许可范围面；Output Features or Dataset设为项目文件地理数据库中的裁剪点要素类。3. XY Tolerance保持默认，不修改。4. 运行工具。5. 检核：输出几何类型为点；输出属性包含HOLE_ID、LITHO、DEPTH_M且与输入对应点一致；抽查输出点，确认均落在勘查许可范围面内；核对输入中位于许可范围外的孔口点未被写入输出，许可范围内的孔口点均已保留；无空几何。6. 交付裁剪点要素类及孔口点数量核对记录。",
+    "explanation": "检核：输出几何类型为点；输出属性包含HOLE_ID、LITHO、DEPTH_M且与输入对应点一致；抽查输出点，确认均落在勘查许可范围面内；核对输入中位于许可范围外的孔口点未被写入输出，许可范围内的孔口点均已保留；无空几何。\n交付裁剪点要素类及孔口点数量核对记录。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Clip",
+        "section": "官方页面正文检索“Extracts input features that overlay the clip features.”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/clip.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Clip",
+        "section": "官方页面正文检索“When the Input Features or Dataset values are points, the Clip Feature”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/clip.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Clip",
+        "section": "官方页面正文检索“The Output Features or Dataset parameter will contain all the attribut”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/clip.htm"
+      }
+    ],
+    "knowledge_point": "ArcGIS Pro 3.4 Clip点—面裁剪的几何类型要求与属性复制检核"
+  },
+  {
+    "id": "NTT-2-1-0077",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某矿区开展钻孔控制单元内部岩性分区邻接关系核查。题设项目条件：输入为同一投影坐标系（单位米）的钻孔控制单元面要素类，字段DRILL_ID（钻孔编号）、ZONE_ID（岩性分区编号）、ZONE_NAME（分区名称）、LITH_CODE（岩性代码）；同一钻孔内各岩性分区互不重叠，分区之间存在共边、点接触，部分分区被同一钻孔内另一分区完全包含。要求用ArcGIS Pro 3.4 Polygon Neighbors，以该面要素类为Input Features，Report By Fields选DRILL_ID和ZONE_ID，勾选Include area overlaps和Include both sides of neighbor relationship，Output Linear Units选Meters，Output Area Units选Square Meters，输出文件地理数据库表。请给出操作步骤、结果检核和交付成果。",
+    "answer": "操作步骤：1. 在ArcGIS Pro 3.4中加载钻孔控制单元面要素类，确认其为同一投影坐标系（单位米），检查DRILL_ID、ZONE_ID、ZONE_NAME、LITH_CODE字段存在且无空值；如存在选择集，先清除选择，确保全部要素参与分析。2. 打开Polygon Neighbors工具，Input Features选择该面要素类。3. Output Table指定文件地理数据库中的输出表路径。4. Report By Fields选择DRILL_ID和ZONE_ID；该参数只接受输入要素类字段，输出将生成src_DRILL_ID、nbr_DRILL_ID、src_ZONE_ID、nbr_ZONE_ID，用于标识源分区与邻接分区。5. 勾选Include area overlaps，以分析重叠关系并保留被同一钻孔内另一分区完全包含的分区记录；勾选Include both sides of neighbor relationship，输出互为邻接的分区对的双向记录。6. Output Linear Units选择Meters，Output Area Units选择Square Meters；XY Tolerance保持默认，不修改。7. 运行工具并检查消息。检核：确认输出表存在src_DRILL_ID、nbr_DRILL_ID、src_ZONE_ID、nbr_ZONE_ID、AREA、LENGTH、NODE_COUNT等字段；抽查被完全包含的分区是否有AREA记录；核对无邻接关系的分区不产生记录；对若干已知共边、点接触和重叠对核对LENGTH、NODE_COUNT和AREA量级与单位；确认双向关系成对出现，且仅针对同一输入要素类内的邻接分区对；按DRILL_ID核对邻接记录未跨钻孔。交付成果：文件地理数据库邻接统计表、字段说明及抽查记录。",
+    "explanation": "操作步骤：1. 在ArcGIS Pro 3.4中加载钻孔控制单元面要素类，确认其为同一投影坐标系（单位米），检查DRILL_ID、ZONE_ID、ZONE_NAME、LITH_CODE字段存在且无空值；如存在选择集，先清除选择，确保全部要素参与分析。\n运行工具并检查消息。\n检核：确认输出表存在src_DRILL_ID、nbr_DRILL_ID、src_ZONE_ID、nbr_ZONE_ID、AREA、LENGTH、NODE_COUNT等字段；抽查被完全包含的分区是否有AREA记录；核对无邻接关系的分区不产生记录；对若干已知共边、点接触和重叠对核对LENGTH、NODE_COUNT和AREA量级与单位；确认双向关系成对出现，且仅针对同一输入要素类内的邻接分区对；按DRILL_ID核对邻接记录未跨钻孔。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Polygon Neighbors",
+        "section": "官方页面正文检索“The tool analyzes polygon contiguity, summarizing the following betwee”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/polygon-neighbors.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Polygon Neighbors",
+        "section": "官方页面正文检索“The Report By Fields parameter is used to identify unique polygons or ”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/polygon-neighbors.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Polygon Neighbors",
+        "section": "官方页面正文检索“The Include area overlaps parameter must be checked to obtain records ”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/polygon-neighbors.htm"
+      }
+    ],
+    "knowledge_point": "Polygon Neighbors在同一输入面要素类内按钻孔编号与岩性分区编号分组统计一级邻接关系及重叠、共边、节点指标的操作与检核"
+  },
+  {
+    "id": "NTT-2-2-0001",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某矿区开展地质灾害隐患区与钻孔影响范围的叠加分析，需用ArcGIS Pro 3.4 Union生成隐患区面与钻孔影响范围面的几何并集，并保留输入属性，同时识别被完全包围的空隙区域。题设项目条件：输入为同一投影坐标系（单位米）的两个面要素类——隐患区面HAZARD_ZONE（字段ZONE_ID隐患区编号、ZONE_NAME隐患区名称、HAZARD_LEVEL隐患等级代码）和钻孔影响范围面HOLE_BUFFER（字段HOLE_ID钻孔编号、LITHO岩性代码、BUFFER_M影响半径，单位米）；两输入面均无重叠。要求：Input Features同时加入HAZARD_ZONE和HOLE_BUFFER；Output Feature Class指定为ZONE_HOLE_UNION；Attributes To Join选All attributes；XY Tolerance不修改，使用输入要素类空间参考的默认值；Gaps Allowed不勾选，使完全被包围的空隙区域生成要素。请给出操作步骤、检核方法和交付成果。",
+    "answer": "操作步骤：①确认HAZARD_ZONE与HOLE_BUFFER均为同一投影坐标系（单位米）的面要素类，且各自内部无重叠。②打开ArcGIS Pro 3.4的Union工具，在Input Features中依次加入HAZARD_ZONE和HOLE_BUFFER。③Output Feature Class指定为文件地理数据库要素类ZONE_HOLE_UNION。④Attributes To Join选择All attributes，使两输入属性全部复制到输出。⑤XY Tolerance保持默认，不修改。⑥Gaps Allowed不勾选，使完全被包围的空隙区域生成要素，其FID_<name>值为-1。⑦运行工具。检核：输出要素类的FID_HAZARD_ZONE与FID_HOLE_BUFFER字段应存在；查询两字段均为-1的记录，确认空隙要素已生成；抽查重叠区域属性是否同时保留ZONE_ID与HOLE_ID；核对输出总面积与两输入面积之和减去重叠面积一致（按题设面数据计算）。交付成果：ZONE_HOLE_UNION要素类及空隙要素清单。",
+    "explanation": "检核：输出要素类的FID_HAZARD_ZONE与FID_HOLE_BUFFER字段应存在；查询两字段均为-1的记录，确认空隙要素已生成；抽查重叠区域属性是否同时保留ZONE_ID与HOLE_ID；核对输出总面积与两输入面积之和减去重叠面积一致（按题设面数据计算）。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Union",
+        "section": "官方页面正文检索“All input feature classes and feature layers must have polygon geometr”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/union.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Union",
+        "section": "官方页面正文检索“The Allow Gaps parameter can be used with the All attributes or Only f”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/union.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Union",
+        "section": "官方页面正文检索“The output feature class will contain a FID_<name> attribute for each ”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/union.htm"
+      }
+    ],
+    "knowledge_point": "ArcGIS Pro 3.4 Union在隐患区与钻孔影响范围叠加中的属性保留与空隙识别"
+  },
+  {
+    "id": "NTT-2-2-0002",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某矿区开展钻孔岩性编录数据整理，需用ArcGIS Pro 3.4 Dissolve按岩性代码跨钻孔归并岩性分段面，并统计各岩性组合的孔深合计、孔深均值和有效孔深记录数，同时保留钻孔归属信息以便后续核查。题设项目条件：输入为同一投影坐标系（单位米）的钻孔岩性分段面要素类LITHO_SEG（字段SEG_ID分段编号、HOLE_ID钻孔编号、LITHO岩性代码、DEPTH_M孔深，单位米，部分DEPTH_M为空值）；要求：Dissolve Fields选LITHO；Statistics Fields对DEPTH_M计算Sum、Mean和Count，并对HOLE_ID计算Unique和Concatenate，Concatenation Separator设为“;”；Create multipart features勾选，允许多部件要素；Unsplit lines不适用（面输入）；输出为文件地理数据库要素类LITHO_DISSOLVED。请给出操作步骤、检核方法和交付成果。",
+    "answer": "操作步骤：①确认LITHO_SEG为同一投影坐标系（单位米）的面要素类，检查LITHO、HOLE_ID与DEPTH_M字段类型，确认DEPTH_M为数值型。②打开ArcGIS Pro 3.4的Dissolve工具，Input Features选LITHO_SEG。③Output Feature Class指定为文件地理数据库要素类LITHO_DISSOLVED。④Dissolve Fields添加LITHO，使相同岩性代码的分段面跨钻孔归并。⑤Statistics Fields对DEPTH_M添加Sum、Mean和Count三项统计；对HOLE_ID添加Unique和Concatenate，Concatenation Separator填“;”。⑥Create multipart features勾选，允许输出多部件要素；Unsplit lines不适用，不设置。⑦运行工具。检核：输出字段应包含SUM_DEPTH_M、MEAN_DEPTH_M、COUNT_DEPTH_M、UNIQUE_HOLE_ID和CONCATENATE_HOLE_ID；按LITHO核对统计值，空值不参与统计（如某岩性组合孔深10、5与空值，均值为7.5、计数为2）；抽查CONCATENATE_HOLE_ID是否以“;”分隔且UNIQUE_HOLE_ID与去重钻孔数一致；核对各岩性组合合并后总面积与输入对应面积一致。交付成果：LITHO_DISSOLVED要素类及按岩性代码的统计与钻孔归属表。",
+    "explanation": "操作步骤：①确认LITHO_SEG为同一投影坐标系（单位米）的面要素类，检查LITHO、HOLE_ID与DEPTH_M字段类型，确认DEPTH_M为数值型。\n检核：输出字段应包含SUM_DEPTH_M、MEAN_DEPTH_M、COUNT_DEPTH_M、UNIQUE_HOLE_ID和CONCATENATE_HOLE_ID；按LITHO核对统计值，空值不参与统计（如某岩性组合孔深10、5与空值，均值为7.5、计数为2）；抽查CONCATENATE_HOLE_ID是否以“;”分隔且UNIQUE_HOLE_ID与去重钻孔数一致；核对各岩性组合合并后总面积与输入对应面积一致。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Dissolve",
+        "section": "官方页面正文检索“The attributes of the features that are aggregated by this tool can be”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/dissolve.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Dissolve",
+        "section": "官方页面正文检索“Null values are excluded from all statistical calculations. For exampl”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/dissolve.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Dissolve",
+        "section": "官方页面正文检索“Text attribute fields can be summarized using minimum, maximum, count,”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/dissolve.htm"
+      }
+    ],
+    "knowledge_point": "ArcGIS Pro 3.4 Dissolve按岩性代码跨钻孔归并、文本字段Unique/Concatenate统计及空值处理"
+  },
+  {
+    "id": "NTT-2-2-0003",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某矿区开展地质灾害隐患区范围核查，需用ArcGIS Pro 3.4 Clip从区域钻孔影响范围面要素类HOLE_BUFFER中提取隐患区范围面要素类HAZARD_ZONE内的部分，并保留原属性。题设项目条件：两输入为同一投影坐标系（单位米）的面要素类，HAZARD_ZONE面互不重叠；HOLE_BUFFER字段包括HOLE_ID钻孔编号、LITHO岩性代码、BUFFER_M影响半径（单位米）。要求：以HOLE_BUFFER为Input Features or Dataset，以HAZARD_ZONE为Clip Features，不修改XY Tolerance；输出为文件地理数据库要素类HOLE_BUFFER_IN_ZONE。请给出操作步骤、属性与几何检核和交付成果。",
+    "answer": "操作步骤：①确认HOLE_BUFFER与HAZARD_ZONE均为同一投影坐标系（单位米）的面要素类，且HAZARD_ZONE面互不重叠。②打开ArcGIS Pro 3.4的Clip工具，Input Features or Dataset选HOLE_BUFFER。③Clip Features选HAZARD_ZONE。④Output Features or Dataset指定为文件地理数据库要素类HOLE_BUFFER_IN_ZONE。⑤XY Tolerance保持默认，不修改。⑥运行工具。检核：输出要素类应包含HOLE_BUFFER的全部属性字段（HOLE_ID、LITHO、BUFFER_M）；抽查输出要素几何均位于HAZARD_ZONE范围内；核对输出总面积不超过HOLE_BUFFER总面积，且等于各隐患区范围内影响范围面积之和（按题设面数据计算）。交付成果：HOLE_BUFFER_IN_ZONE要素类及范围核查记录。",
+    "explanation": "检核：输出要素类应包含HOLE_BUFFER的全部属性字段（HOLE_ID、LITHO、BUFFER_M）；抽查输出要素几何均位于HAZARD_ZONE范围内；核对输出总面积不超过HOLE_BUFFER总面积，且等于各隐患区范围内影响范围面积之和（按题设面数据计算）。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Clip",
+        "section": "官方页面正文检索“Extracts input features that overlay the clip features.”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/clip.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Clip",
+        "section": "官方页面正文检索“When the Input Features or Dataset values are polygons, the Clip Featu”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/clip.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Clip",
+        "section": "官方页面正文检索“The Output Features or Dataset parameter will contain all the attribut”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/clip.htm"
+      }
+    ],
+    "knowledge_point": "ArcGIS Pro 3.4 Clip提取隐患区内钻孔影响范围并保留属性"
+  },
+  {
+    "id": "RT-TL-0011",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某地质勘查项目需用 ArcMap 从勘查点图层中筛选出距断层线 500 米以内的勘查点，并生成独立的筛选结果图层。题设项目条件：勘查点与断层线均为要素图层；勘查点图层为投影坐标系且线性单位为米，断层线图层与勘查点图层坐标系一致；项目区范围较小，采用平面距离计算；勘查点图层的 ObjectID 字段名为 OBJECTID。请给出基于 Generate Near Table 工具的操作方案，并说明如何得到最终点图层。",
+    "answer": "1. 在 ArcMap 中加载勘查点图层（点要素）和断层线图层（线要素），确认两者坐标系一致且为以米为线性单位的投影坐标系；题设项目区范围较小，采用平面距离计算。\n2. 打开 ArcToolbox 中的 Generate Near Table（Analysis Tools → Proximity → Generate Near Table）工具。\n3. 设置输入参数：in_features 选择勘查点图层；near_features 选择断层线图层；out_table 指定输出近邻表的路径和名称。\n4. 设置 search_radius 为 500 Meters；若只需判断勘查点是否在 500 米内，closest 可保持默认 CLOSEST；若需保留同一勘查点在 500 米内对应的全部断层线关系，closest 设为 ALL，closest_count 留空或设为 0（不限制数量）；location 设为 NO_LOCATION，angle 设为 NO_ANGLE；method 设为 PLANAR。\n5. 运行工具，生成近邻表。表中 IN_FID 为勘查点 ObjectID，NEAR_FID 为断层线 ObjectID，NEAR_DIST 为平面距离（米）；未在搜索半径内找到断层线的勘查点不会输出记录。\n6. 在近邻表中筛选 NEAR_DIST <= 500 的记录；由于同一勘查点可能对应多条断层线，以 IN_FID 为唯一键去重，保留满足条件的勘查点 ObjectID 集合。\n7. 将筛选后的近邻表按 IN_FID 与勘查点图层的 OBJECTID 字段建立连接（Join），连接后按匹配记录选中对应勘查点；若采用查询条件方式，则按 IN_FID 集合构造查询条件选中勘查点。\n8. 右键勘查点图层 → Data → Export Data，Export 选择 Selected Features，导出选中的要素到新的点要素类，即得到距断层线 500 米以内的勘查点专属筛选图层。\n9. 抽样核对：导出前确认仅选中匹配要素；检查导出点数量与去重后的 IN_FID 数量一致，并抽查若干点的 NEAR_DIST 是否均不超过 500 米。",
+    "explanation": "设置 search_radius 为 500 Meters；若只需判断勘查点是否在 500 米内，closest 可保持默认 CLOSEST；若需保留同一勘查点在 500 米内对应的全部断层线关系，closest 设为 ALL，closest_count 留空或设为 0（不限制数量）；location 设为 NO_LOCATION，angle 设为 NO_ANGLE；method 设为 PLANAR。\n将筛选后的近邻表按 IN_FID 与勘查点图层的 OBJECTID 字段建立连接（Join），连接后按匹配记录选中对应勘查点；若采用查询条件方式，则按 IN_FID 集合构造查询条件选中勘查点。\n抽样核对：导出前确认仅选中匹配要素；检查导出点数量与去重后的 IN_FID 数量一致，并抽查若干点的 NEAR_DIST 是否均不超过 500 米。",
+    "sources": [
+      {
+        "title": "Generate Near Table (Analysis)—ArcMap | Documentation",
+        "section": "官方页面正文检索“Unlike the Near tool, which modifies the input, Generate Near Table wr”所在段",
+        "url": "https://desktop.arcgis.com/en/arcmap/10.8/tools/analysis-toolbox/generate-near-table.htm"
+      },
+      {
+        "title": "Generate Near Table (Analysis)—ArcMap | Documentation",
+        "section": "官方页面正文检索“The output table can be joined back to the input features using the IN”所在段",
+        "url": "https://desktop.arcgis.com/en/arcmap/10.8/tools/analysis-toolbox/generate-near-table.htm"
+      },
+      {
+        "title": "Generate Near Table (Analysis)—ArcMap | Documentation",
+        "section": "官方页面正文检索“If the Search Radius parameter is specified and no near feature is fou”所在段",
+        "url": "https://desktop.arcgis.com/en/arcmap/10.8/tools/analysis-toolbox/generate-near-table.htm"
+      }
+    ],
+    "knowledge_point": "Generate Near Table 的搜索半径、距离字段、近邻结果去重与连接导出"
+  },
+  {
+    "id": "RT-TL-0012",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "需用 ArcMap 分析某区域地质勘查中矿化点与已知矿点的空间邻近关系，输出每个矿化点到最近已知矿点的距离、最近点坐标及方位角，并要求同一矿化点可保留多个邻近矿点记录，请问具体操作步骤是什么？",
+    "answer": "题设项目条件：输入要素为矿化点图层（点），邻近要素为已知矿点图层（点），二者采用同一投影坐标系且坐标单位为米；要求对每个矿化点保留最多3个邻近矿点，输出独立表，并写入最近位置坐标和方位角；不设置搜索半径，Method 使用 PLANAR。\n\n1. 在 ArcMap 中加载矿化点图层和已知矿点图层，检查二者坐标系一致，并确认输入图层坐标单位为米，以保证距离和坐标输出单位明确。\n2. 打开 ArcToolbox → Analysis Tools → Proximity → Generate Near Table。\n3. 在 Input Features 中选择矿化点图层；在 Near Features 中选择已知矿点图层；在 Output Table 中指定新建独立表的保存路径和名称。\n4. 将 Search Radius 留空，使所有已知矿点均作为候选；将 Location 设为 LOCATION，以输出 FROM_X、FROM_Y、NEAR_X、NEAR_Y；将 Angle 设为 ANGLE，以输出 NEAR_ANGLE。\n5. 将 Find only closest features 设为 ALL，并将 Maximum number of closest matches 设为 3；Method 保持 PLANAR。\n6. 运行工具，检查输出表是否包含 IN_FID、NEAR_FID、NEAR_DIST、NEAR_RANK 及位置、角度字段；按 IN_FID 回连矿化点，按 NEAR_FID 回连已知矿点，核对每个矿化点最多3条记录及最近点排名。\n7. 抽查若干矿化点的 NEAR_DIST 与 NEAR_RANK，确认最近点排名为1且距离字段单位为输入坐标系线性单位；如需显示最近位置，可将输出表作为 Make XY Event Layer 的输入。",
+    "explanation": "在 ArcMap 中加载矿化点图层和已知矿点图层，检查二者坐标系一致，并确认输入图层坐标单位为米，以保证距离和坐标输出单位明确。\n运行工具，检查输出表是否包含 IN_FID、NEAR_FID、NEAR_DIST、NEAR_RANK 及位置、角度字段；按 IN_FID 回连矿化点，按 NEAR_FID 回连已知矿点，核对每个矿化点最多3条记录及最近点排名。\n抽查若干矿化点的 NEAR_DIST 与 NEAR_RANK，确认最近点排名为1且距离字段单位为输入坐标系线性单位；如需显示最近位置，可将输出表作为 Make XY Event Layer 的输入。",
+    "sources": [
+      {
+        "title": "Generate Near Table (Analysis)—ArcMap | Documentation",
+        "section": "官方页面正文检索“Generate Near Table writes results to a new stand-alone table and supp”所在段",
+        "url": "https://desktop.arcgis.com/en/arcmap/10.8/tools/analysis-toolbox/generate-near-table.htm"
+      },
+      {
+        "title": "Generate Near Table (Analysis)—ArcMap | Documentation",
+        "section": "官方页面正文检索“NEAR_RANK—An integer value ranking all near features based on their pr”所在段",
+        "url": "https://desktop.arcgis.com/en/arcmap/10.8/tools/analysis-toolbox/generate-near-table.htm"
+      },
+      {
+        "title": "Generate Near Table (Analysis)—ArcMap | Documentation",
+        "section": "官方页面正文检索“The output table can be joined back to the input features using the IN”所在段",
+        "url": "https://desktop.arcgis.com/en/arcmap/10.8/tools/analysis-toolbox/generate-near-table.htm"
+      }
+    ],
+    "knowledge_point": "Generate Near Table 的邻近关系输出字段、多邻近要素保留与平面距离方法"
+  },
+  {
+    "id": "RT-TL-0013",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "需用 ArcGIS Pro 3.4 将某区域地质勘查的钻孔分层数据与勘查分区面图层进行空间叠加，保留落在各分区内的钻孔分层记录及其孔号、岩性名称等属性，并计算叠加后各分层线段的长度，请问具体操作步骤是什么？",
+    "answer": "题设项目条件：钻孔分层数据已整理为线要素，每条记录含孔号、岩性名称、层顶深度、层底深度；勘查分区为面要素；二者采用同一投影坐标系，长度要求以米输出；仅需保留与分区相交的钻孔分层线段。\n\n1. 在 ArcGIS Pro 3.4 中加载钻孔分层线图层和勘查分区面图层，检查二者坐标系一致，并确认线图层为简单线要素、属性表中含孔号与岩性名称字段。\n2. 打开 Analysis 工具箱中的 Intersect 工具，将钻孔分层线和勘查分区面同时加入 Input Features；Output Feature Class 指定输出路径。\n3. 将 Attributes To Join 设为 All attributes，使孔号、岩性名称等输入属性写入输出；Output Type 设为 Same as input，使线面叠加结果保持线几何；XY Tolerance 保持默认，不随意修改。\n4. 运行 Intersect，得到仅包含与勘查分区重叠部分的钻孔分层线要素。\n5. 打开 Data Management 工具箱中的 Calculate Geometry Attributes 工具，以 Intersect 输出线图层为 Input Features。\n6. 在 Geometry Attributes 中新增字段并选择 Length，Length Unit 设为 Meters；该工具会修改输入数据，运行前确认输出图层可更新。\n7. 运行后检查属性表，确认每条叠加线段保留孔号、岩性名称并具有长度值；抽查跨分区边界的钻孔分层线段，确认其长度对应分区内相交部分而非原始完整线段。",
+    "explanation": "在 ArcGIS Pro 3.4 中加载钻孔分层线图层和勘查分区面图层，检查二者坐标系一致，并确认线图层为简单线要素、属性表中含孔号与岩性名称字段。\n运行后检查属性表，确认每条叠加线段保留孔号、岩性名称并具有长度值；抽查跨分区边界的钻孔分层线段，确认其长度对应分区内相交部分而非原始完整线段。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Intersect",
+        "section": "官方页面正文检索“Features or portions of features that overlap in all layers or feature”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/intersect.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Calculate Geometry Attributes",
+        "section": "官方页面正文检索“Adds information to a feature's attribute fields representing the spat”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/calculate-geometry-attributes.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Calculate Geometry Attributes",
+        "section": "官方页面正文检索“This tool modifies the input data. See Tools that modify or update the”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/calculate-geometry-attributes.htm"
+      }
+    ],
+    "knowledge_point": "ArcGIS Pro 3.4 Intersect 线面叠加与 Calculate Geometry Attributes 长度计算"
+  },
+  {
+    "id": "RT-TL-0014",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "需用 ArcMap 对某地质勘查区的数字高程模型计算地形坡度，生成以度为单位的坡度栅格，用于勘查区地形条件分析。题设项目条件：输入 DEM 栅格水平坐标单位为米、高程 z 单位为英尺，要求采用测地线方法，输出坡度单位为度，输出栅格保持与输入相同的范围和像元大小。请给出具体操作步骤。",
+    "answer": "题设项目条件：输入为地质勘查区 DEM 栅格，水平坐标单位为米，高程 z 单位为英尺；要求输出坡度单位为度，采用 GEODESIC 测地线方法；输出栅格与输入栅格保持同一范围和像元大小。\n\n1. 在 ArcMap 中加载 DEM 栅格，确认已启用 Spatial Analyst 或 3D Analyst 许可；检查输入栅格的水平坐标单位和高程单位。\n2. 打开 ArcToolbox → Spatial Analyst Tools → Surface → Slope（或 3D Analyst Tools 下的 Slope）。\n3. 在 Input raster 中选择 DEM；在 Output raster 中指定输出坡度栅格的保存路径和名称。\n4. 将 Output measurement 设为 DEGREE，使坡度值以度输出。\n5. 将 Method 设为 GEODESIC；测地线方法下 Z factor 参数不启用，需将 Z unit 设为 FOOT，使高程单位按英尺参与测地线计算。\n6. 保持默认输出范围与像元大小，运行工具。工具使用 3×3 像元窗口；处理像元为 NoData 或相邻 8 个像元中有效值少于 7 个时，该位置输出为 NoData，输出栅格最外侧行列也为 NoData。\n7. 运行后检查输出为浮点栅格，坡度值应在 0 至 90 度范围内；抽查平坦区接近 0 度、较陡区坡度较大，并确认边界 NoData 符合工具规则。",
+    "explanation": "在 ArcMap 中加载 DEM 栅格，确认已启用 Spatial Analyst 或 3D Analyst 许可；检查输入栅格的水平坐标单位和高程单位。\n运行后检查输出为浮点栅格，坡度值应在 0 至 90 度范围内；抽查平坦区接近 0 度、较陡区坡度较大，并确认边界 NoData 符合工具规则。",
+    "sources": [
+      {
+        "title": "desktop.arcgis.com / slope.htm",
+        "section": "正文检索“在测地线方法中，指定表面z单位对于确”所在段",
+        "url": "https://desktop.arcgis.com/zh-cn/arcmap/10.8/tools/3d-analyst-toolbox/slope.htm"
+      },
+      {
+        "title": "Slope (Spatial Analyst)—ArcMap | Documentation",
+        "section": "官方页面正文检索“For degrees, the range of slope values is 0 to 90.”所在段",
+        "url": "https://desktop.arcgis.com/en/arcmap/10.8/tools/spatial-analyst-toolbox/slope.htm"
+      },
+      {
+        "title": "Slope (Spatial Analyst)—ArcMap | Documentation",
+        "section": "官方页面正文检索“Of the eight cells neighboring the processing cell, this tool requires”所在段",
+        "url": "https://desktop.arcgis.com/en/arcmap/10.8/tools/spatial-analyst-toolbox/slope.htm"
+      }
+    ],
+    "knowledge_point": "ArcMap Slope 工具的测地线方法、Z 单位设置与 NoData 处理规则"
+  },
+  {
+    "id": "RT-TL-0015",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "需用 ArcMap 统计某区域地质勘查中不同地层内的矿化点数量，要求按地层分区输出矿化点计数，并保留各分区与矿化点类别的交叉统计关系，请问具体操作步骤是什么？",
+    "answer": "题设项目条件：地层图层为面要素，含唯一地层名称字段；矿化点图层为点要素，含矿化类型字段；二者采用同一坐标系；要求输出独立统计表，按地层分区统计矿化点数量，并按矿化类型分类。\n\n1. 在 ArcMap 中加载地层面图层和矿化点图层，检查坐标系一致，确认地层名称字段与矿化类型字段完整；若图层存在选择集，先确认是否只统计选中要素。\n2. 打开 ArcToolbox → Analysis Tools → Statistics → Tabulate Intersection。\n3. 在 Input Zone Features 中选择地层面图层；在 Zone Fields 中选择地层名称字段，用于定义分区。\n4. 在 Input Class Features 中选择矿化点图层；在 Class Fields 中选择矿化类型字段，用于定义类别；Output Table 指定独立统计表的保存路径和名称。\n5. 由于类别要素为点，工具按要素计数统计，输出表包含 PNT_COUNT 字段；不设置 Sum Fields，Output Units 对点类别不适用。\n6. 运行工具。输出表按每个地层分区及其内部矿化类型形成记录，PNT_COUNT 表示与该分区相交的该类矿化点数量。\n7. 检查输出表记录数与分区、类别组合是否对应；如需每个分区一行、各矿化类型作为独立字段，可使用 Pivot Table，以输出表为 Input Table、地层名称字段为 Input Field(s)、矿化类型为 Pivot Field、PNT_COUNT 为 Value Field。",
+    "explanation": "在 ArcMap 中加载地层面图层和矿化点图层，检查坐标系一致，确认地层名称字段与矿化类型字段完整；若图层存在选择集，先确认是否只统计选中要素。\n由于类别要素为点，工具按要素计数统计，输出表包含 PNT_COUNT 字段；不设置 Sum Fields，Output Units 对点类别不适用。\n检查输出表记录数与分区、类别组合是否对应；如需每个分区一行、各矿化类型作为独立字段，可使用 Pivot Table，以输出表为 Input Table、地层名称字段为 Input Field(s)、矿化类型为 Pivot Field、PNT_COUNT 为 Value Field。",
+    "sources": [
+      {
+        "title": "Tabulate Intersection (Analysis)—ArcMap | Documentation",
+        "section": "官方页面正文检索“Computes the intersection between two feature classes and cross-tabula”所在段",
+        "url": "https://desktop.arcgis.com/en/arcmap/10.8/tools/analysis-toolbox/tabulate-intersection.htm"
+      },
+      {
+        "title": "Tabulate Intersection (Analysis)—ArcMap | Documentation",
+        "section": "官方页面正文检索“When the Input Class Features are points, the output table statistics ”所在段",
+        "url": "https://desktop.arcgis.com/en/arcmap/10.8/tools/analysis-toolbox/tabulate-intersection.htm"
+      }
+    ],
+    "knowledge_point": "Tabulate Intersection 以面为分区、点为类别的交叉计数及 PNT_COUNT 输出"
+  },
+  {
+    "id": "RT-TL-0016",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某区域地质勘查项目需在 ArcGIS Pro 3.4 中，将物化探异常点图层与地形分区面图层做几何相交，得到每个地形分区内落入的异常点，并保留异常点属性。题设项目条件：两个输入均为简单要素，异常点为点要素，地形分区为面要素；异常点字段包括异常编号和异常值，地形分区字段包括分区编号；输出为点要素类。以下操作方案正确的是哪一项？",
+    "answer": "1. 打开 ArcGIS Pro 3.4，在目录中确认异常点图层为点要素、地形分区图层为面要素，二者均为简单要素，并检查空间参考和字段名。\n2. 在分析工具中打开 Intersect 工具，将异常点图层和地形分区图层加入 Input Features。\n3. 将 Output Type 设为 Point。点输入与面输入相交时，默认输出为最低维度几何，即点；明确设为 Point 可固定输出类型。\n4. 将 Attributes To Join 设为 All attributes，使异常编号、异常值及分区编号等输入属性复制到输出。\n5. 指定 Output Feature Class 的路径和名称，例如“异常点_分区相交”。\n6. 保持 XY Tolerance 默认值，不随意修改；工具默认采用输入要素类的空间参考容差。\n7. 运行工具，检查输出是否为点要素类，并核对输出记录数与异常点是否落入分区面的空间关系。\n8. 在输出属性表中抽查异常编号、异常值及分区编号，确认属性已保留；若只需部分字段，可在 Attributes To Join 中选择相应选项。",
+    "explanation": "打开 ArcGIS Pro 3.4，在目录中确认异常点图层为点要素、地形分区图层为面要素，二者均为简单要素，并检查空间参考和字段名。\n运行工具，检查输出是否为点要素类，并核对输出记录数与异常点是否落入分区面的空间关系。\n在输出属性表中抽查异常编号、异常值及分区编号，确认属性已保留；若只需部分字段，可在 Attributes To Join 中选择相应选项。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Intersect",
+        "section": "官方页面正文检索“Computes a geometric intersection of the input features. Features or p”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/intersect.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Intersect",
+        "section": "官方页面正文检索“If an input is point features, the default output will be point featur”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/intersect.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Intersect",
+        "section": "官方页面正文检索“Attribute values from the input feature classes will be copied to the ”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/intersect.htm"
+      }
+    ],
+    "knowledge_point": "ArcGIS Pro Intersect 工具在点—面相交中的输出几何类型与属性传递设置"
+  },
+  {
+    "id": "RT-TL-0017",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某区域地质勘查项目需在 ArcGIS Pro 3.4 中，为筛选出的钻孔点要素计算并写入坐标及几何属性，供后续按位置核对钻孔与勘查分区关系。题设项目条件：钻孔图层为点要素类，已存在“孔号”字段；需新增“X坐标”“Y坐标”字段，坐标按输入要素空间参考计算；输出为更新后的同一钻孔要素类。以下操作方案正确的是哪一项？",
+    "answer": "1. 打开 ArcGIS Pro 3.4，加载钻孔点图层，确认其为点要素类且包含“孔号”字段，检查输入要素的空间参考。\n2. 在数据管理工具中打开 Calculate Geometry Attributes 工具。\n3. 将 Input Features 设为钻孔点图层；该工具会修改输入数据，操作前应确认是否需要保留原始副本。\n4. 在 Geometry Attributes 参数中新增字段“X坐标”，属性选择 Point x-coordinate；新增字段“Y坐标”，属性选择 Point y-coordinate。\n5. 坐标字段将按双精度字段写入；Coordinate System 可保持默认，即使用输入要素的空间参考；Coordinate Format 可保持 Same as input。\n6. 若图层存在选择集，工具只对所选要素计算新增字段值，其他要素保持原值；需全量计算时应先清除选择集。\n7. 运行工具，检查输出要素类是否新增“X坐标”“Y坐标”字段，并抽查若干钻孔的坐标值与地图位置是否一致。\n8. 如需按孔深筛选，可在属性表或选择工具中按题设字段条件另行筛选；本方案不把孔深阈值作为法定阈值。",
+    "explanation": "打开 ArcGIS Pro 3.4，加载钻孔点图层，确认其为点要素类且包含“孔号”字段，检查输入要素的空间参考。\n若图层存在选择集，工具只对所选要素计算新增字段值，其他要素保持原值；需全量计算时应先清除选择集。\n运行工具，检查输出要素类是否新增“X坐标”“Y坐标”字段，并抽查若干钻孔的坐标值与地图位置是否一致。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Calculate Geometry Attributes",
+        "section": "官方页面正文检索“Adds information to a feature's attribute fields representing the spat”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/calculate-geometry-attributes.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Calculate Geometry Attributes",
+        "section": "官方页面正文检索“Point x-coordinate—An attribute will be added to store the x-coordinat”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/calculate-geometry-attributes.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Calculate Geometry Attributes",
+        "section": "官方页面正文检索“If the input features have a selection, only the selected features wil”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/calculate-geometry-attributes.htm"
+      }
+    ],
+    "knowledge_point": "ArcGIS Pro Calculate Geometry Attributes 工具为点要素写入坐标字段及选择集处理"
+  },
+  {
+    "id": "RT-TL-0018",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某区域地质勘查项目需在 ArcGIS Pro 3.4 中，统计各勘查分区内不同地表覆盖类别的面积，为后续遥感变化分析提供分区面积底表。题设项目条件：勘查分区为面要素类，含分区编号字段；地表覆盖分类为整数栅格，含类别值字段；输出为交叉统计表，类别作为字段；处理像元大小由题设指定为 10 米。以下操作方案正确的是哪一项？",
+    "answer": "1. 打开 ArcGIS Pro 3.4，确认已具备 Spatial Analyst 许可，加载勘查分区面要素类和地表覆盖整数栅格。\n2. 在 Spatial Analyst 工具中打开 Tabulate Area 工具。\n3. 将 Input raster or feature zone data 设为勘查分区面要素类，Zone field 设为分区编号字段。\n4. 将 Input raster or feature class data 设为地表覆盖分类栅格，Class field 设为类别值字段。\n5. 指定 Output table 的路径和名称，例如“分区地表覆盖面积表”。\n6. 将 Processing cell size 设为题设的 10 米；面要素输入会在分析时按该像元大小内部转栅格。\n7. 保持 Classes as rows in output table 未勾选，使类别作为字段，输出表中每个分区一条记录、每个类别一个面积字段。\n8. 运行工具，检查输出表是否包含各分区及各覆盖类别的面积，并抽查分区面积合计与分区范围是否合理。\n9. 若需按类别逐行查询，可重新运行并勾选 Classes as rows in output table，使类别作为行输出。",
+    "explanation": "运行工具，检查输出表是否包含各分区及各覆盖类别的面积，并抽查分区面积合计与分区范围是否合理。\n若需按类别逐行查询，可重新运行并勾选 Classes as rows in output table，使类别作为行输出。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Tabulate Area",
+        "section": "官方页面正文检索“Calculates cross-tabulated areas between two datasets and outputs a ta”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/spatial-analyst/tabulate-area.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Tabulate Area",
+        "section": "官方页面正文检索“If either of the input datasets is a feature class, it is converted in”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/spatial-analyst/tabulate-area.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Tabulate Area",
+        "section": "官方页面正文检索“There will be a record for each unique value of the zone dataset.”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/spatial-analyst/tabulate-area.htm"
+      }
+    ],
+    "knowledge_point": "ArcGIS Pro Tabulate Area 工具在分区面与分类栅格间的交叉面积统计及输出表结构"
+  },
+  {
+    "id": "RT-TL-0019",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "某区域地质勘查项目需在 ArcMap 10.8 中，将化探异常点与勘查分区面做相交统计，得到每个分区内不同异常等级点的数量，并保留异常等级字段。题设项目条件：勘查分区为面要素类，含分区编号字段；化探异常点为点要素类，含异常等级字段；输出为统计表，按分区和异常等级交叉汇总点数。以下操作方案正确的是哪一项？",
+    "answer": "1. 打开 ArcMap 10.8，确认具备 Advanced 许可，加载勘查分区面要素类和化探异常点要素类。\n2. 在 Analysis 工具箱中打开 Tabulate Intersection 工具。\n3. 将 Input Zone Features 设为勘查分区面要素类，Zone Field(s) 设为分区编号字段。\n4. 将 Input Class Features 设为化探异常点要素类，Class Field(s) 设为异常等级字段。\n5. 指定 Output Table 的路径和名称，例如“分区异常等级点数表”。\n6. 保持 XY Tolerance 默认值，即采用输入分区要素的 XY 容差；不随意修改。\n7. 运行工具。面分区与点类别相交时，输出统计基于要素计数，表中包含 PNT_COUNT 字段，并按分区和异常等级形成记录。\n8. 检查输出表中每个分区、每个异常等级的点数，并抽查若干异常点是否落入对应分区。\n9. 若输入图层存在选择集，工具只使用所选要素；需全量统计时应先清除选择集。",
+    "explanation": "检查输出表中每个分区、每个异常等级的点数，并抽查若干异常点是否落入对应分区。\n若输入图层存在选择集，工具只使用所选要素；需全量统计时应先清除选择集。",
+    "sources": [
+      {
+        "title": "Tabulate Intersection (Analysis)—ArcMap | Documentation",
+        "section": "官方页面正文检索“Computes the intersection between two feature classes and cross-tabula”所在段",
+        "url": "https://desktop.arcgis.com/en/arcmap/10.8/tools/analysis-toolbox/tabulate-intersection.htm"
+      },
+      {
+        "title": "Tabulate Intersection (Analysis)—ArcMap | Documentation",
+        "section": "官方页面正文检索“When the Input Class Features are points, the output table statistics ”所在段",
+        "url": "https://desktop.arcgis.com/en/arcmap/10.8/tools/analysis-toolbox/tabulate-intersection.htm"
+      },
+      {
+        "title": "Tabulate Intersection (Analysis)—ArcMap | Documentation",
+        "section": "官方页面正文检索“A PNT_COUNT field is included in the output table when the Input Class”所在段",
+        "url": "https://desktop.arcgis.com/en/arcmap/10.8/tools/analysis-toolbox/tabulate-intersection.htm"
+      }
+    ],
+    "knowledge_point": "ArcMap Tabulate Intersection 工具在面分区与点类别相交时的计数统计及许可要求"
+  },
+  {
+    "id": "RT-TL-0020",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "需用 ArcMap 的 Raster Calculator 工具，对某地质勘查区已准备好的两幅同范围栅格（分别表示邻域最高高程与最低高程，单位均为米）计算地形起伏度栅格，为矿产勘查工程布置提供依据。请给出具体操作步骤。",
+    "answer": "1. 在 ArcMap 中加载两幅输入栅格（如“最高高程”和“最低高程”），确认二者空间范围、像元大小一致且高程单位为米；若需限定研究区，可在地理处理环境中设置 Extent 和 Mask。\n2. 确认已启用 Spatial Analyst 扩展模块；打开 ArcToolbox 中的 Spatial Analyst Tools → Map Algebra → Raster Calculator 工具对话框。\n3. 在 Layers and variables 列表中依次选择“最高高程”和“最低高程”栅格，用运算符按钮插入减号，形成表达式 \"最高高程\" - \"最低高程\"。\n4. 在 Output raster 参数中指定输出路径和名称（如“地形起伏度”），不要在表达式中写输出名称或等号。\n5. 如需控制运算顺序或附加条件，可使用括号及工具对话框提供的条件、数学工具；注意布尔运算符优先级高于关系运算符。\n6. 点击确定执行，生成地形起伏度栅格；检查输出像元值是否等于对应位置最高与最低高程之差，并抽查无数据区与边界。\n7. 保存地图文档，并按需要将结果用于后续分级或制图。",
+    "explanation": "在 ArcMap 中加载两幅输入栅格（如“最高高程”和“最低高程”），确认二者空间范围、像元大小一致且高程单位为米；若需限定研究区，可在地理处理环境中设置 Extent 和 Mask。\n点击确定执行，生成地形起伏度栅格；检查输出像元值是否等于对应位置最高与最低高程之差，并抽查无数据区与边界。",
+    "sources": [
+      {
+        "title": "Raster Calculator (Spatial Analyst)—ArcMap | Documentation",
+        "section": "官方页面正文检索“The Raster Calculator tool allows you to create and execute a Map Alge”所在段",
+        "url": "https://desktop.arcgis.com/en/arcmap/10.8/tools/spatial-analyst-toolbox/raster-calculator.htm"
+      },
+      {
+        "title": "Raster Calculator (Spatial Analyst)—ArcMap | Documentation",
+        "section": "官方页面正文检索“You do not need to put the output raster name or the = sign in the exp”所在段",
+        "url": "https://desktop.arcgis.com/en/arcmap/10.8/tools/spatial-analyst-toolbox/raster-calculator.htm"
+      }
+    ],
+    "knowledge_point": "ArcMap 栅格计算器执行地图代数表达式"
+  },
+  {
+    "id": "RT-TL-0065",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "需用 ArcMap 将某矿区已标定的疑似违法开采范围多边形与矿业权范围多边形叠加，计算各矿业权区块内被疑似开采范围覆盖的面积及占区块面积的比例，用于判断是否超出许可范围。请给出具体操作步骤。",
+    "answer": "1. 在 ArcMap 中加载“疑似开采范围”和“矿业权范围”两个面要素图层，确认二者均为简单面要素且已统一到同一投影坐标系；检查区块标识字段完整、无空几何。\n2. 打开 ArcToolbox → Analysis Tools → Statistics → Tabulate Intersection，Input Zone Features 选“矿业权范围”，Zone Field 选区块标识字段；Input Class Features 选“疑似开采范围”，Class Field 选疑似范围标识字段。\n3. 在 Output Table 指定统计表路径；两者均为面时输出表包含 AREA 字段，记录各区块被疑似范围覆盖的面积；按需要设置 Output Units（如平方米）。\n4. 执行后检查统计表：确认每个矿业权区块对应记录齐全，AREA 与区块内重叠几何面积抽查一致，PERCENTAGE 为区块被疑似范围覆盖的比例。\n5. 若需单独核查疑似范围落在矿业权范围外的部分，可另用 Erase 等工具从疑似范围中扣除重叠部分，不能仅凭 Intersect 结果与原疑似范围比较得出。\n6. 保存地图文档和统计表，作为越界判断的核查材料。",
+    "explanation": "在 ArcMap 中加载“疑似开采范围”和“矿业权范围”两个面要素图层，确认二者均为简单面要素且已统一到同一投影坐标系；检查区块标识字段完整、无空几何。\n执行后检查统计表：确认每个矿业权区块对应记录齐全，AREA 与区块内重叠几何面积抽查一致，PERCENTAGE 为区块被疑似范围覆盖的比例。\n若需单独核查疑似范围落在矿业权范围外的部分，可另用 Erase 等工具从疑似范围中扣除重叠部分，不能仅凭 Intersect 结果与原疑似范围比较得出。",
+    "sources": [
+      {
+        "title": "Tabulate Intersection (Analysis)—ArcMap | Documentation",
+        "section": "官方页面正文检索“This tool calculates how much of the zone is intersected by each class”所在段",
+        "url": "https://desktop.arcgis.com/en/arcmap/10.8/tools/analysis-toolbox/tabulate-intersection.htm"
+      },
+      {
+        "title": "Tabulate Intersection (Analysis)—ArcMap | Documentation",
+        "section": "官方页面正文检索“The AREA field is included in the output table only when the Input Zon”所在段",
+        "url": "https://desktop.arcgis.com/en/arcmap/10.8/tools/analysis-toolbox/tabulate-intersection.htm"
+      }
+    ],
+    "knowledge_point": "ArcMap 分区统计计算矿业权区块内疑似开采范围覆盖面积与比例"
+  },
+  {
+    "id": "RT-TL-0071",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "需用 ArcGIS Pro 3.4 对某矿区地质图数字化成果中的地质体面图层与断层线图层进行相交处理，提取断层穿越各地质体的线段，并计算各相交线段的长度，为地质图编绘提供依据。请给出具体操作步骤。",
+    "answer": "1. 在 ArcGIS Pro 3.4 中加载“地质体面”和“断层线”两个简单要素图层，确认二者空间参考一致、几何有效；如只需部分要素，先通过选择集限定范围。\n2. 打开 Analysis 工具箱中的 Intersect 工具，Input Features 同时加入“地质体面”和“断层线”；Output Feature Class 命名为“断层穿越地质体线”。\n3. 在 Attributes To Join 选择 All attributes，以保留地质体代号和断层标识；Output Type 选择 Line（输入含线且无点时可用），使输出为断层与地质体相交的线段。\n4. 执行 Intersect，检查输出要素数量与属性，确认每条线段同时带有地质体与断层信息；注意输入面若存在重叠，可能产生重复相交记录。\n5. 打开 Data Management 工具箱中的 Calculate Geometry Attributes 工具，Input Features 选“断层穿越地质体线”。\n6. 在 Geometry Attributes 中新增字段（如“穿越长度”）并选择 Length 属性；Length Unit 设为 Meters（或按图件需要选择其他单位）。\n7. 执行后抽查若干线段长度与几何量测一致，保存工程和输出要素类，供地质图编绘使用。",
+    "explanation": "执行 Intersect，检查输出要素数量与属性，确认每条线段同时带有地质体与断层信息；注意输入面若存在重叠，可能产生重复相交记录。\n执行后抽查若干线段长度与几何量测一致，保存工程和输出要素类，供地质图编绘使用。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Intersect",
+        "section": "官方页面正文检索“Computes a geometric intersection of the input features. Features or p”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/intersect.htm"
+      },
+      {
+        "title": "ArcGIS Pro 3.4 Calculate Geometry Attributes",
+        "section": "官方页面正文检索“Adds information to a feature's attribute fields representing the spat”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/data-management/calculate-geometry-attributes.htm"
+      }
+    ],
+    "knowledge_point": "ArcGIS Pro 相交提取断层线段并计算长度"
+  },
+  {
+    "id": "RT-TL-0072",
+    "level": "操作方案生成",
+    "domain": "地质勘查",
+    "question_type": "operation_plan",
+    "question": "需用 ArcGIS Pro 3.4 对某矿区土壤地球化学采样点数据与矿区地质体面图层进行相交分析，统计各采样点落入的地质体，并计算各地质体内采样点数量，为异常解释提供背景。请给出具体操作步骤。",
+    "answer": "1. 在 ArcGIS Pro 3.4 中加载“土壤采样点”点图层和“矿区地质体”面图层，确认二者空间参考一致，采样点已含元素含量等属性字段。\n2. 打开 Analysis 工具箱中的 Intersect 工具，Input Features 同时加入采样点与地质体面；Output Feature Class 命名为“采样点_地质体相交”。\n3. 在 Attributes To Join 选择 All attributes，以保留采样点编号、元素含量和地质体代号；Output Type 保持 Same as input，因输入含点，输出为点要素。\n4. 执行后检查输出点数量与属性，确认每个点带有对应地质体代号；位于地质体外的采样点不会出现在相交结果中。\n5. 打开 Analysis 工具箱中的 Tabulate Intersection 工具，Input Zone Features 选“矿区地质体”，Zone Field 选地质体代号字段；Input Class Features 选“采样点_地质体相交”，Class Field 可选采样点编号或元素类别字段。\n6. 指定 Output Table 路径；由于 Class Features 为点，输出表将包含 PNT_COUNT 字段，记录各地质体内相交采样点数量。\n7. 执行后核对统计表中各地质体的点计数与相交结果按地质体代号汇总一致，保存工程和统计表，供地球化学异常解释使用。",
+    "explanation": "执行后检查输出点数量与属性，确认每个点带有对应地质体代号；位于地质体外的采样点不会出现在相交结果中。\n指定 Output Table 路径；由于 Class Features 为点，输出表将包含 PNT_COUNT 字段，记录各地质体内相交采样点数量。\n执行后核对统计表中各地质体的点计数与相交结果按地质体代号汇总一致，保存工程和统计表，供地球化学异常解释使用。",
+    "sources": [
+      {
+        "title": "ArcGIS Pro 3.4 Intersect",
+        "section": "官方页面正文检索“If the inputs have different geometry types, the output geometry type ”所在段",
+        "url": "https://pro.arcgis.com/en/pro-app/3.4/tool-reference/analysis/intersect.htm"
+      }
+    ],
+    "knowledge_point": "ArcGIS Pro 点面相交与分区统计采样点数量"
+  }
+]

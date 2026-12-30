@@ -1,0 +1,52 @@
+{
+  "answer_parameters": {
+    "temperature": 0.1
+  },
+  "judge_parameters": {
+    "temperature": 0.1
+  },
+  "level_weights": {
+    "知识认知": 0.3,
+    "理解应用": 0.3,
+    "操作方案生成": 0.4
+  },
+  "weight_variants": {
+    "baseline": {
+      "知识认知": 0.3,
+      "理解应用": 0.3,
+      "操作方案生成": 0.4
+    },
+    "equal": {
+      "知识认知": 0.3333333333333333,
+      "理解应用": 0.3333333333333333,
+      "操作方案生成": 0.3333333333333333
+    },
+    "knowledge_emphasis": {
+      "知识认知": 0.4,
+      "理解应用": 0.3,
+      "操作方案生成": 0.3
+    },
+    "operation_emphasis": {
+      "知识认知": 0.2,
+      "理解应用": 0.3,
+      "操作方案生成": 0.5
+    },
+    "extreme_operation": {
+      "知识认知": 0.15,
+      "理解应用": 0.25,
+      "操作方案生成": 0.6
+    }
+  },
+  "reference_score": 8,
+  "bootstrap_iterations": 2000,
+  "random_seed": 42,
+  "deduplication": {
+    "analyzer": "character",
+    "ngram_range": [
+      2,
+      4
+    ],
+    "metric": "cosine",
+    "threshold": 0.85
+  }
+}
