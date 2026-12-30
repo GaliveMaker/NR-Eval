@@ -1,0 +1,165 @@
+{
+  "name": "NR-Eval",
+  "version": "1.0.0",
+  "language": "zh-CN",
+  "total_questions": 3285,
+  "level_totals": {
+    "知识认知": 1683,
+    "理解应用": 1044,
+    "操作方案生成": 558
+  },
+  "counts": {
+    "知识认知": {
+      "土地资源": 282,
+      "地质勘查": 326,
+      "国土空间规划": 304,
+      "测绘": 270,
+      "林业": 279,
+      "海洋": 222
+    },
+    "理解应用": {
+      "土地资源": 154,
+      "地质勘查": 217,
+      "国土空间规划": 188,
+      "测绘": 217,
+      "林业": 137,
+      "海洋": 131
+    },
+    "操作方案生成": {
+      "土地资源": 94,
+      "地质勘查": 91,
+      "国土空间规划": 92,
+      "测绘": 95,
+      "林业": 93,
+      "海洋": 93
+    }
+  },
+  "files": [
+    {
+      "path": "data/01_knowledge/土地资源.json",
+      "level": "知识认知",
+      "domain": "土地资源",
+      "count": 282,
+      "sha256": "a48fc3b6462451b08bc838286e2d418f8542f13edd67949655dd39789d5a68f3"
+    },
+    {
+      "path": "data/01_knowledge/地质勘查.json",
+      "level": "知识认知",
+      "domain": "地质勘查",
+      "count": 326,
+      "sha256": "351dbb02fa2e87275c0a7d0a0989052c9a45f2e52f58ac0b13c8f6b0347ed1c5"
+    },
+    {
+      "path": "data/01_knowledge/国土空间规划.json",
+      "level": "知识认知",
+      "domain": "国土空间规划",
+      "count": 304,
+      "sha256": "e7736a34d59a51dcaa36a688e0288cfbe9ddf7e5d99c749b985c71a56aea0669"
+    },
+    {
+      "path": "data/01_knowledge/测绘.json",
+      "level": "知识认知",
+      "domain": "测绘",
+      "count": 270,
+      "sha256": "50def9ff2cbab73f496eadccc5f8211a649a3c5faa9e9b3fe969a562e572c8b9"
+    },
+    {
+      "path": "data/01_knowledge/林业.json",
+      "level": "知识认知",
+      "domain": "林业",
+      "count": 279,
+      "sha256": "4fa76d2e885d8576a1443dba566ea7a2eb58011d0767cc3f9022fc10f8d1974c"
+    },
+    {
+      "path": "data/01_knowledge/海洋.json",
+      "level": "知识认知",
+      "domain": "海洋",
+      "count": 222,
+      "sha256": "0f788fc63319247b6abb77030cb44cb449b752ab3083633f9343941ef55e70d0"
+    },
+    {
+      "path": "data/02_application/土地资源.json",
+      "level": "理解应用",
+      "domain": "土地资源",
+      "count": 154,
+      "sha256": "d6a092f15295ddcaa2b9e36a8752f1436f7e6ed6341382e2f2fd1e8c322be39f"
+    },
+    {
+      "path": "data/02_application/地质勘查.json",
+      "level": "理解应用",
+      "domain": "地质勘查",
+      "count": 217,
+      "sha256": "7aca1a15318495e2cc4c3f2f5b4d556692b234da65fefc6fa01086bcd069d93a"
+    },
+    {
+      "path": "data/02_application/国土空间规划.json",
+      "level": "理解应用",
+      "domain": "国土空间规划",
+      "count": 188,
+      "sha256": "53f9446279286c7fe4f5ee25ffb97d43cb415646470e2975f6b424f60137b596"
+    },
+    {
+      "path": "data/02_application/测绘.json",
+      "level": "理解应用",
+      "domain": "测绘",
+      "count": 217,
+      "sha256": "36553d9674aa556bf7e8c1530806e3230822c79383f539db7b4b38e61f34cd80"
+    },
+    {
+      "path": "data/02_application/林业.json",
+      "level": "理解应用",
+      "domain": "林业",
+      "count": 137,
+      "sha256": "d0117274a353b217c6e42ac9890a197e8782f2a1d109a5bcebaee23c186ab15c"
+    },
+    {
+      "path": "data/02_application/海洋.json",
+      "level": "理解应用",
+      "domain": "海洋",
+      "count": 131,
+      "sha256": "0aeca91990a367cd8dbf8a352ee82c9aa1babe79821ec0cdc6d552550fa7fb0b"
+    },
+    {
+      "path": "data/03_operation/土地资源.json",
+      "level": "操作方案生成",
+      "domain": "土地资源",
+      "count": 94,
+      "sha256": "d02079243721567257dffc3a0cd3bfcbc9f96ab1b33718bd9db9fba783cf10be"
+    },
+    {
+      "path": "data/03_operation/地质勘查.json",
+      "level": "操作方案生成",
+      "domain": "地质勘查",
+      "count": 91,
+      "sha256": "45b6790c537303df8a9b34cd666c9e05429dbb63f20f34baac6925b6b40a81e8"
+    },
+    {
+      "path": "data/03_operation/国土空间规划.json",
+      "level": "操作方案生成",
+      "domain": "国土空间规划",
+      "count": 92,
+      "sha256": "f779c7790ac9be5453d1024cc678102052b73f47cdbbad049c133b18ce0bf754"
+    },
+    {
+      "path": "data/03_operation/测绘.json",
+      "level": "操作方案生成",
+      "domain": "测绘",
+      "count": 95,
+      "sha256": "26e7d42caec2c89230c06a96306d5159b3186ae5c6bbcff102dd97392e15f23b"
+    },
+    {
+      "path": "data/03_operation/林业.json",
+      "level": "操作方案生成",
+      "domain": "林业",
+      "count": 93,
+      "sha256": "f2e1e1f508d26247f0f14c23d04b133834c1c69d40caea736dc1748e2cd79497"
+    },
+    {
+      "path": "data/03_operation/海洋.json",
+      "level": "操作方案生成",
+      "domain": "海洋",
+      "count": 93,
+      "sha256": "11956e1aaefd3dcf81c71e26916c5786125197327001976b9a4e3b25a817be8c"
+    }
+  ]
+}

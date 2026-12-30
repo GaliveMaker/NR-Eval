@@ -1,0 +1,110 @@
+{
+  "知识认知": {
+    "reference_anchor": 8,
+    "range": [
+      0,
+      10
+    ],
+    "dimensions": [
+      {
+        "key": "correctness",
+        "name": "事实与结论正确性",
+        "weight": 0.3
+      },
+      {
+        "key": "basis",
+        "name": "专业依据适用性",
+        "weight": 0.3
+      },
+      {
+        "key": "logic",
+        "name": "逻辑推理合理性",
+        "weight": 0.1
+      },
+      {
+        "key": "scenario",
+        "name": "情景贴合程度",
+        "weight": 0.2
+      },
+      {
+        "key": "expression",
+        "name": "表达完整度与专业度",
+        "weight": 0.1
+      }
+    ]
+  },
+  "理解应用": {
+    "reference_anchor": 8,
+    "range": [
+      0,
+      10
+    ],
+    "dimensions": [
+      {
+        "key": "correctness",
+        "name": "事实与结论正确性",
+        "weight": 0.3
+      },
+      {
+        "key": "basis",
+        "name": "专业依据适用性",
+        "weight": 0.3
+      },
+      {
+        "key": "logic",
+        "name": "逻辑推理合理性",
+        "weight": 0.1
+      },
+      {
+        "key": "scenario",
+        "name": "情景贴合程度",
+        "weight": 0.2
+      },
+      {
+        "key": "expression",
+        "name": "表达完整度与专业度",
+        "weight": 0.1
+      }
+    ]
+  },
+  "操作方案生成": {
+    "reference_anchor": 8,
+    "range": [
+      0,
+      10
+    ],
+    "dimensions": [
+      {
+        "key": "tools",
+        "name": "工具选择与使用正确性",
+        "weight": 0.2,
+        "description": "工具与方法是否适配业务任务，必要输入、前置条件及关键参数是否正确。"
+      },
+      {
+        "key": "coverage",
+        "name": "方案任务覆盖度",
+        "weight": 0.4,
+        "description": "以完成度为核心，检查方案是否覆盖全部任务目标、关键步骤、必要参数、输出及检查要求。"
+      },
+      {
+        "key": "logic",
+        "name": "逻辑流程合理性",
+        "weight": 0.2,
+        "description": "步骤是否连贯，空间参考、前置条件与处理顺序是否合理。"
+      },
+      {
+        "key": "scenario",
+        "name": "情景贴合程度",
+        "weight": 0.1,
+        "description": "方案是否回应题设的具体业务情景、数据条件与约束。"
+      },
+      {
+        "key": "expression",
+        "name": "表达完整度与专业度",
+        "weight": 0.1,
+        "description": "专业术语是否准确，步骤、参数与成果说明是否清晰完整。"
+      }
+    ]
+  }
+}
+

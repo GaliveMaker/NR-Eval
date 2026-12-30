@@ -1,0 +1,97 @@
+{
+  "models": {
+    "Doubao-Seed-2.0-pro": {
+      "base_url_env": "NR_BASE_URL",
+      "api_key_env": "NR_API_KEY",
+      "model_env": "NR_DOUBAO_MODEL",
+      "type": "closed",
+      "inference_mode": "thinking",
+      "thinking_enabled_by_default": false,
+      "supports_temperature": true,
+      "extra_body": {}
+    },
+    "GLM-5": {
+      "base_url_env": "NR_BASE_URL",
+      "api_key_env": "NR_API_KEY",
+      "model_env": "NR_GLM_MODEL",
+      "type": "closed",
+      "inference_mode": "thinking",
+      "thinking_enabled_by_default": false,
+      "supports_temperature": true,
+      "extra_body": {}
+    },
+    "Hunyuan3-preview": {
+      "base_url_env": "NR_BASE_URL",
+      "api_key_env": "NR_API_KEY",
+      "model_env": "NR_HUNYUAN_MODEL",
+      "type": "closed",
+      "inference_mode": "thinking",
+      "thinking_enabled_by_default": false,
+      "supports_temperature": true,
+      "extra_body": {}
+    },
+    "Kimi K3": {
+      "base_url_env": "NR_BASE_URL",
+      "api_key_env": "NR_API_KEY",
+      "model_env": "NR_KIMI_MODEL",
+      "type": "closed",
+      "inference_mode": "thinking",
+      "thinking_enabled_by_default": false,
+      "supports_temperature": true,
+      "extra_body": {}
+    },
+    "DeepSeek-V4-Pro": {
+      "base_url_env": "NR_BASE_URL",
+      "api_key_env": "NR_API_KEY",
+      "model_env": "NR_DEEPSEEK_PRO_MODEL",
+      "type": "closed",
+      "inference_mode": "thinking",
+      "thinking_enabled_by_default": false,
+      "supports_temperature": true,
+      "extra_body": {}
+    },
+    "Qwen3.6-Max": {
+      "base_url_env": "NR_BASE_URL",
+      "api_key_env": "NR_API_KEY",
+      "model_env": "NR_QWEN_MAX_MODEL",
+      "type": "closed",
+      "inference_mode": "thinking",
+      "thinking_enabled_by_default": false,
+      "supports_temperature": true,
+      "extra_body": {}
+    },
+    "Qwen2.5-Instruct-32b": {
+      "base_url_env": "NR_BASE_URL",
+      "api_key_env": "NR_API_KEY",
+      "model_env": "NR_QWEN32B_MODEL",
+      "type": "open",
+      "inference_mode": "instruction",
+      "thinking_enabled_by_default": false,
+      "supports_temperature": true,
+      "extra_body": {},
+      "deployment_precision": "BF16"
+    },
+    "MiniMax M2.5-229b": {
+      "base_url_env": "NR_BASE_URL",
+      "api_key_env": "NR_API_KEY",
+      "model_env": "NR_MINIMAX_MODEL",
+      "type": "open",
+      "inference_mode": "thinking",
+      "thinking_enabled_by_default": false,
+      "supports_temperature": true,
+      "extra_body": {},
+      "deployment_precision": "BF16"
+    },
+    "DeepSeek-R1-671b": {
+      "base_url_env": "NR_BASE_URL",
+      "api_key_env": "NR_API_KEY",
+      "model_env": "NR_DEEPSEEK_R1_MODEL",
+      "type": "open",
+      "inference_mode": "thinking",
+      "thinking_enabled_by_default": false,
+      "supports_temperature": true,
+      "extra_body": {},
+      "deployment_precision": "BF16"
+    }
+  }
+}
